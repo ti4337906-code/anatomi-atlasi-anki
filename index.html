@@ -401,9 +401,11 @@
             <!-- Hint & Prev/Next Bar -->
             <div class="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
               <button id="hintBtn" type="button" class="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20">İpucu — 0/3</button>
-              <div class="flex items-center gap-1.5 ml-auto">
-                <button id="prevCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">← Önceki</button>
-                <button id="nextCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">Sonraki →</button>
+              <div class="flex items-center gap-1 ml-auto flex-wrap justify-end">
+                <button id="prevImgBtn" type="button" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20" title="Önceki fotoğrafa geç (Shift+←)">« Foto</button>
+                <button id="prevCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">← Pin</button>
+                <button id="nextCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">Pin →</button>
+                <button id="nextImgBtn" type="button" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20" title="Sonraki fotoğrafa geç (Shift+→)">Foto »</button>
               </div>
             </div>
 
@@ -2644,6 +2646,32 @@
       document.getElementById('answerForm').addEventListener('submit', (e) => { e.preventDefault(); revealAnswer(true); });
       document.getElementById('revealBtn').addEventListener('click', () => revealAnswer(false));
       document.getElementById('hintBtn').addEventListener('click', showNextHint);
+      function jumpByImage(dir) {
+        if (!state.queue.length) return;
+        const n = state.queue.length;
+        const curImgId = state.pinCards[state.queue[state.qPos]].imgId;
+        for (let step = 1; step < n; step++) {
+          const candPos = (state.qPos + dir * step + n) % n;
+          if (state.pinCards[state.queue[candPos]].imgId !== curImgId) {
+            // When moving backward, land on the FIRST pin of that previous photo
+            let targetPos = candPos;
+            if (dir < 0) {
+              const targetImgId = state.pinCards[state.queue[candPos]].imgId;
+              while (targetPos > 0 && state.pinCards[state.queue[targetPos - 1]].imgId === targetImgId) {
+                targetPos--;
+              }
+            }
+            state.qPos = targetPos;
+            renderStudy();
+            return;
+          }
+        }
+        toast('Bu kuyrukta başka fotoğraf yok.', 'warn');
+      }
+
+      document.getElementById('prevImgBtn').addEventListener('click', () => jumpByImage(-1));
+      document.getElementById('nextImgBtn').addEventListener('click', () => jumpByImage(1));
+
       document.getElementById('prevCardBtn').addEventListener('click', () => {
         if (!state.queue.length) return;
         state.qPos = (state.qPos - 1 + state.queue.length) % state.queue.length;
@@ -2729,8 +2757,8 @@
           e.preventDefault();
           if (mode === 'teach' || state.revealed) document.getElementById('nextCardBtn').click();
           else revealAnswer(false);
-        } else if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('nextCardBtn').click(); }
-        else if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('prevCardBtn').click(); }
+        } else if (e.key === 'ArrowRight') { e.preventDefault(); if (e.shiftKey) jumpByImage(1); else document.getElementById('nextCardBtn').click(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); if (e.shiftKey) jumpByImage(-1); else document.getElementById('prevCardBtn').click(); }
         else if (state.revealed && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); rateCurrentCard(parseInt(e.key, 10)); }
       });
 

@@ -317,6 +317,7 @@
             <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
               <button id="btnQuickOcclude" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/25 transition" title="Diğer numaraları kapat/aç">Maske: Açık</button>
               <button id="btnPinEditMode" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition" title="Fotoğrafa tıklayarak aktif iğneyi taşı">İğne Taşı</button>
+              <button id="btnPinRemove" type="button" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition" title="Aktif kartın iğne kutusunu kaldır / geri al">İğne Kaldır</button>
               <button id="btnStudyFav" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700" title="Favori">☆</button>
               <div class="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 overflow-hidden text-[11px] font-mono-code">
                 <button id="btnZoomOut" type="button" class="px-2 py-1 text-slate-300 hover:bg-slate-800" title="Uzaklaştır">−</button>
@@ -1454,7 +1455,7 @@
         for (const p of (card.allPins || [])) {
           const cid = `${card.imgId}__p${p.num}`;
           const pcs = state.save.cards[cid];
-          const pos = (pcs && pcs.customPos) ? pcs.customPos : p.pos;
+          const pos = (pcs && pcs.pinHidden) ? null : ((pcs && pcs.customPos) ? pcs.customPos : p.pos);
           if (!pos) continue;
           const isTarget = p.num === card.num;
           if (isTarget) foundActiveBox = true;
@@ -1659,7 +1660,18 @@
         document.getElementById('streakPill').textContent = state.save.daily.streak > 0 ? `Seri: ${state.save.daily.streak}` : `Bugün: ${state.save.daily.count} kart`;
 
         // Image header & fav
-        const hasPinPos = Boolean((cs && cs.customPos) || card.pos);
+        const hasPinPos = Boolean(!(cs && cs.pinHidden) && ((cs && cs.customPos) || card.pos));
+        const remBtn = document.getElementById('btnPinRemove');
+        if (hasPinPos) {
+          remBtn.textContent = 'İğne Kaldır';
+          remBtn.className = 'rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition';
+        } else if (cs && cs.pinHidden && card.pos) {
+          remBtn.textContent = 'İğneyi Geri Al';
+          remBtn.className = 'rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 transition';
+        } else {
+          remBtn.textContent = 'İğne Yok';
+          remBtn.className = 'rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-500 opacity-60';
+        }
         document.getElementById('pinNumberBadge').textContent = hasPinPos ? `Ok #${card.num}` : `Sayı #${card.num}`;
         document.getElementById('incompleteCardBanner').classList.toggle('hidden', hasPinPos);
         document.getElementById('currentImageTitle').textContent = card.imgTitle;
@@ -2546,6 +2558,7 @@
         const y = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / rect.height));
         const card = state.pinCards[state.queue[state.qPos]];
         const cs = getCS(card.cardId, card.defaultClinical);
+        cs.pinHidden = false;
         cs.customPos = { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)), bw: 0.048, bh: 0.036, side: x < 0.15 ? 'left' : (x > 0.85 ? 'right' : 'center') };
         persistSave();
         state.pinEditMode = false;
@@ -2553,8 +2566,27 @@
         b.textContent = 'İğne Taşı';
         b.className = 'rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition';
         document.getElementById('imageStage').style.cursor = 'default';
-        renderMasks(card);
+        renderStudy();
         toast(`Ok #${card.num} yeni konumuna kaydedildi.`);
+      });
+
+      document.getElementById('btnPinRemove').addEventListener('click', () => {
+        if (!state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const hasPin = Boolean(!cs.pinHidden && (cs.customPos || card.pos));
+        if (hasPin) {
+          delete cs.customPos;
+          cs.pinHidden = true;
+          persistSave();
+          renderStudy();
+          toast(`Ok #${card.num} iğnesi kaldırıldı.`);
+        } else if (cs.pinHidden && card.pos) {
+          cs.pinHidden = false;
+          persistSave();
+          renderStudy();
+          toast(`Ok #${card.num} iğnesi geri alındı.`);
+        }
       });
 
       // Zoom Controls (Non-clipping width-based zoom)

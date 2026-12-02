@@ -51,7 +51,7 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 11px;
+      font-size: 9.5px; line-height: 1;
     }
     .pin-box:hover { transform: scale(1.12); z-index: 20; }
 
@@ -1462,10 +1462,10 @@
 
           const box = document.createElement('button');
           box.type = 'button';
-          const leftPct = Math.max(0, (pos.x - pos.bw / 2) * 100);
-          const topPct = Math.max(0, (pos.y - pos.bh / 2) * 100);
-          const wPct = Math.max(4.2, pos.bw * 100);
-          const hPct = Math.max(3.2, pos.bh * 100);
+          const wPct = Math.max(2.6, Math.min(7.5, pos.bw * 100));
+          const hPct = Math.max(1.7, Math.min(4.8, pos.bh * 100));
+          const leftPct = Math.max(0, Math.min(100 - wPct, pos.x * 100 - wPct / 2));
+          const topPct = Math.max(0, Math.min(100 - hPct, pos.y * 100 - hPct / 2));
 
           box.style.left = `${leftPct}%`;
           box.style.top = `${topPct}%`;
@@ -2823,10 +2823,17 @@
 
         let savedDs = null;
         try { savedDs = await idbGet('meta', 'dataset'); } catch (_) {}
+        if (savedDs && (savedDs.version || 0) >= 13) {
+          flattenDataset(savedDs);
+          rebuildQueue();
+          renderStudy();
+          return;
+        }
         if (savedDs) {
           flattenDataset(savedDs);
           rebuildQueue();
           renderStudy();
+          await tryAutoFetchHostedZip();
           return;
         }
         flattenDataset(buildDemoDataset());

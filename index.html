@@ -1,0 +1,2959 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rohen Pro Anki — Kadavra Anatomi &amp; Terminologia Anatomica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(245, 158, 11, 0.08), transparent 65%), #070b14;
+      color: #e2e8f0;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0b1120; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+
+    .image-stage {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      user-select: none;
+    }
+
+    @keyframes pulsePin {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.95), 0 0 18px rgba(245, 158, 11, 0.7); }
+      50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.3), 0 0 28px rgba(245, 158, 11, 0.95); }
+    }
+
+    .pin-box {
+      position: absolute;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 9.5px; line-height: 1;
+    }
+    .pin-box:hover { transform: scale(1.12); z-index: 20; }
+
+    .pin-active {
+      background: rgba(245, 158, 11, 0.30);
+      border: 2.5px solid #f59e0b;
+      color: #fef3c7;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      animation: pulsePin 1.5s infinite;
+      z-index: 15;
+    }
+    .pin-revealed {
+      background: rgba(16, 185, 129, 0.25);
+      border: 2.5px solid #10b981;
+      color: #ecfdf5;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.65);
+      z-index: 15;
+    }
+    .pin-passive-masked {
+      background: rgba(7, 11, 20, 0.94);
+      border: 1px solid rgba(71, 85, 105, 0.75);
+      color: transparent;
+      z-index: 5;
+    }
+    .pin-passive-masked:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: rgba(148, 163, 184, 0.9);
+      color: #cbd5e1;
+    }
+    .pin-passive-visible {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      color: transparent;
+      z-index: 5;
+    }
+    .pin-passive-visible:hover {
+      background: rgba(56, 189, 248, 0.32);
+      border-color: #38bdf8;
+    }
+
+    .quiz-opt {
+      transition: all 140ms ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastBox" class="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ==================== DATA / PACK / SAVE MODAL ==================== -->
+  <div id="packModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">Atlas Paketi &amp; Yedekleme (Save)</h3>
+          <p id="packModalStatus" class="text-[11px] text-slate-400 mt-0.5">Çevrimdışı IndexedDB depolama hazır.</p>
+        </div>
+        <button id="closePackModalBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700">Kapat</button>
+      </div>
+
+      <!-- Dropzone for rohen_anki_paketi.zip -->
+      <label id="zipDropZone" for="inpPackZip" class="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-500/40 bg-emerald-500/5 hover:bg-emerald-500/10 px-4 py-6 text-center cursor-pointer transition">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 font-extrabold text-sm">ZIP</div>
+        <div class="text-xs font-bold text-emerald-200">rohen_anki_paketi.zip dosyasını seç veya sürükle</div>
+        <div class="text-[11px] text-slate-400">Bir kez yüklendiğinde tarayıcıya çevrimdışı kaydedilir (698 fotoğraf • 13.373 kart)</div>
+      </label>
+      <input id="inpPackZip" type="file" accept=".zip" class="hidden" />
+
+      <!-- Save Export / Import -->
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnExportSave" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2.5 text-xs font-bold text-emerald-200 transition">
+          Save İndir (.json)
+        </button>
+        <label for="inpImportSave" class="cursor-pointer rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3 py-2.5 text-center text-xs font-bold text-sky-200 transition">
+          Save Yükle (.json)
+        </label>
+        <input id="inpImportSave" type="file" accept=".json" class="hidden" />
+      </div>
+
+      <!-- Reset Actions -->
+      <div class="border-t border-slate-800 pt-3 flex flex-wrap gap-2">
+        <button id="btnConfirmResetProgress" type="button" class="flex-1 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-[11px] font-bold text-amber-200 transition">
+          SRS İlerlemesini Sıfırla
+        </button>
+        <button id="btnConfirmResetPack" type="button" class="flex-1 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-[11px] font-bold text-rose-200 transition">
+          Yüklü Paketi Temizle
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-3 py-2.5 sm:px-5">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20">TA</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="truncate text-sm sm:text-base font-extrabold tracking-tight text-white">Rohen Pro Anki</h1>
+              <span id="deckSourceBadge" class="hidden sm:inline-flex rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 border border-slate-700">Önizleme</span>
+            </div>
+            <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">Kadavra Anatomi • Terminologia Anatomica</p>
+          </div>
+        </div>
+
+        <!-- Desktop 4-Tab Nav -->
+        <nav class="hidden md:flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1 text-xs font-semibold">
+          <button data-view="study" class="nav-tab rounded-lg px-3 py-1.5 bg-amber-500 text-slate-950 font-bold">Çalışma (<span id="badgeDueDesktop">0</span>)</button>
+          <button data-view="explore" class="nav-tab rounded-lg px-3 py-1.5 text-slate-300 hover:text-white">Bölümler &amp; Sınıflar</button>
+          <button data-view="browse" class="nav-tab rounded-lg px-3 py-1.5 text-slate-300 hover:text-white">Ara (<span id="badgeTotalDesktop">0</span>)</button>
+          <button data-view="analytics" class="nav-tab rounded-lg px-3 py-1.5 text-slate-300 hover:text-white">Hafıza &amp; Eğri</button>
+        </nav>
+
+        <!-- Right Utility Actions -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="openPackModalBtn" type="button" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm shadow-emerald-600/20 transition">
+            Paket &amp; Save
+          </button>
+          <button id="toggleDrawerBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition">
+            Filtre
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile 4-Tab Nav -->
+      <nav class="mt-2 grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-0.5 text-[11px] font-semibold md:hidden">
+        <button data-view="study" class="nav-tab rounded-lg py-1.5 text-center bg-amber-500 text-slate-950 font-bold">Çalışma</button>
+        <button data-view="explore" class="nav-tab rounded-lg py-1.5 text-center text-slate-300">Bölümler</button>
+        <button data-view="browse" class="nav-tab rounded-lg py-1.5 text-center text-slate-300">Ara</button>
+        <button data-view="analytics" class="nav-tab rounded-lg py-1.5 text-center text-slate-300">Hafıza</button>
+      </nav>
+    </div>
+
+    <!-- ZIP Import Progress Bar -->
+    <div id="progressWrap" class="hidden border-t border-emerald-500/30 bg-slate-900 px-4 py-2">
+      <div class="mx-auto max-w-7xl">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span id="progressText" class="text-emerald-300 font-medium">Yükleniyor...</span>
+          <span id="progressPct" class="font-mono-code text-slate-400">0%</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="progressFill" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Filter Drawer -->
+    <div id="optionsDrawer" class="hidden border-t border-slate-800 bg-slate-900/95">
+      <div class="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-4 py-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label for="chapterFilter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bölüm Filtresi</label>
+          <select id="chapterFilter" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"></select>
+        </div>
+        <div>
+          <label for="categoryFilter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Yapı Sınıfı</label>
+          <select id="categoryFilter" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"></select>
+        </div>
+        <div>
+          <label for="imageFilter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Görsel / Sayfa</label>
+          <select id="imageFilter" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"></select>
+        </div>
+        <div>
+          <label for="queueMode" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sıralama &amp; Tekrar Modu</label>
+          <select id="queueMode" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100">
+            <option value="pedagogical">Normal Sıra (Sayfa Sırasıyla)</option>
+            <option value="smart">Akıllı SRS (Vadesi Gelen + Yeni)</option>
+            <option value="mixed_random">Seçili Konulardan Karışık Sor</option>
+            <option value="weak">Zorlanılanları Öne Al (Düşük R / Leech)</option>
+            <option value="crossview">Başka Nasıl Görünüyor (Aynı Yapı)</option>
+            <option value="due_only">Sadece Vadesi Gelen Tekrarlar</option>
+          </select>
+        </div>
+      </div>
+      <div class="mx-auto max-w-7xl border-t border-slate-800/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="flex cursor-pointer items-center gap-1.5 text-slate-200">
+            <input id="chkMaskOthers" type="checkbox" checked class="h-3.5 w-3.5 accent-amber-500" />
+            Diğer Numaraları Maskele
+          </label>
+          <label class="flex items-center gap-1.5 text-slate-200">
+            <span>Kart Türü:</span>
+            <select id="pinTypeFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-amber-300">
+              <option value="all">Tümü (İğneli + Sayı Modu)</option>
+              <option value="pinned">Sadece İğne Kutucuklu</option>
+              <option value="number_only">Sadece Sayı Modu (Ek Levhalar)</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnResetFiltersDrawer" type="button" class="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1 text-[11px] font-semibold text-slate-200">Filtreleri Sıfırla</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact Demo Banner (Hidden when full ZIP is loaded) -->
+  <div id="demoBanner" class="border-b border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-[11px] sm:text-xs text-amber-200">
+    <div class="mx-auto max-w-7xl flex items-center justify-between gap-2 flex-wrap">
+      <span>Önizleme destesi açık (16 kart). Tüm <strong>631 doğrulanmış iğneli levha (8.854 kart) + 104 ek levha</strong> için <strong>rohen_anki_paketi.zip</strong> dosyanı yükle.</span>
+      <button id="demoLoadZipBtn" type="button" class="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400">Paket Yükle (.zip)</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="mx-auto max-w-7xl w-full flex-1 px-2.5 py-3 sm:px-5 sm:py-4">
+
+    <!-- ==================== VIEW 1: STUDY ==================== -->
+    <section id="view-study" class="space-y-3">
+      <!-- Slim Session Bar -->
+      <div class="glass-card rounded-2xl px-3.5 py-2 space-y-1.5 text-[11px] sm:text-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="stageBadge" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-300 ring-1 ring-amber-500/30">Bölüm</span>
+            <span id="categoryBadge" class="rounded-full px-2.5 py-0.5 font-semibold ring-1">Yapı Sınıfı</span>
+            <span id="cardSrsStateBadge" class="rounded-full px-2 py-0.5 font-semibold">Yeni</span>
+            <span id="leechBadge" class="hidden rounded-full bg-rose-500/20 px-2 py-0.5 font-bold text-rose-300 ring-1 ring-rose-500/40">Zorlanılan</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-slate-300">
+            <span class="font-mono-code font-bold text-white" id="queuePositionText">0 / 0</span>
+            <span class="hidden sm:inline text-slate-600">•</span>
+            <span class="hidden sm:inline">Vade: <strong id="dueCountTop" class="text-amber-400">0</strong></span>
+            <span class="hidden sm:inline">Pekişen: <strong id="masteredCountTop" class="text-emerald-400">0</strong></span>
+          </div>
+        </div>
+        <div class="h-1 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="sessionProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-300" style="width: 1%"></div>
+        </div>
+      </div>
+
+      <!-- Empty Queue State -->
+      <div id="studyEmptyBox" class="hidden glass-card rounded-2xl p-8 text-center space-y-3">
+        <div class="text-lg font-extrabold text-emerald-400">Seçili Kuyruk Tamamlandı</div>
+        <p class="text-xs text-slate-400 max-w-md mx-auto">Bu bölüm veya yapı sınıfında bekleyen kart kalmadı. Yeni bir bölüm seçebilir veya tüm kartlara geçebilirsin.</p>
+        <div class="flex items-center justify-center gap-2 flex-wrap">
+          <button id="btnResetFiltersStudy" type="button" class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400">Tüm Kartlara Geç</button>
+          <button id="btnGoExploreFromEmpty" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">Bölümler &amp; Sınıflar</button>
+        </div>
+      </div>
+
+      <!-- Return to Original Card Banner (shown after jumping to Cross-View / Related Structure) -->
+      <div id="returnOriginBanner" class="hidden rounded-xl border border-sky-500/45 bg-sky-500/15 px-3.5 py-2 text-xs text-sky-100 flex items-center justify-between gap-2 flex-wrap">
+        <span id="returnOriginText" class="truncate">İlişkili görünüm inceleniyor.</span>
+        <button id="btnReturnOrigin" type="button" class="shrink-0 rounded-lg bg-sky-400 hover:bg-sky-300 px-3 py-1 text-xs font-extrabold text-slate-950 transition">← Orijinale Dön</button>
+      </div>
+
+      <!-- Incomplete / Supplementary Plate Warning Banner -->
+      <div id="incompleteCardBanner" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200 flex items-center justify-between gap-2 flex-wrap">
+        <span><strong>Not — Tam Tamamlanmamış / Ek Levha:</strong> Bu sayfada ok ve numaralar PDF'te ayrı katmanda olduğu için otomatik iğne kutusu yoktur. İstersen <strong>İğne Taşı</strong> ile kendi pinini koyabilir veya <strong>Filtre → Sadece İğne Kutucuklu</strong> moduna geçebilirsin.</span>
+      </div>
+
+      <!-- 2-Column Study Workspace -->
+      <div id="studyMainGrid" class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+        <!-- LEFT: CADAVER PHOTO & INTERACTIVE PIN STAGE (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col glass-card rounded-2xl overflow-hidden">
+          <!-- Image Toolbar -->
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="pinNumberBadge" class="shrink-0 rounded-md bg-amber-500 px-2 py-0.5 font-mono-code text-xs font-extrabold text-slate-950">Ok #1</span>
+                <h2 id="currentImageTitle" class="truncate text-xs sm:text-sm font-bold text-white">Görsel Başlığı</h2>
+              </div>
+              <p id="pinLocateHint" class="text-[11px] text-slate-400 mt-0.5 truncate">Görseldeki herhangi bir pin kutusuna tıklayıp o yapıya geçebilirsin.</p>
+            </div>
+
+            <!-- Occlusion, Pin Edit, Zoom & Fav Controls -->
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              <button id="btnQuickOcclude" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/25 transition" title="Diğer numaraları kapat/aç">Maske: Açık</button>
+              <button id="btnPinEditMode" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition" title="Fotoğrafa tıklayarak aktif iğneyi taşı">İğne Taşı</button>
+              <button id="btnPinRemove" type="button" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition" title="Aktif kartın iğne kutusunu kaldır / geri al">İğne Kaldır</button>
+              <button id="btnStudyFav" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700" title="Favori">☆</button>
+              <div class="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 overflow-hidden text-[11px] font-mono-code">
+                <button id="btnZoomOut" type="button" class="px-2 py-1 text-slate-300 hover:bg-slate-800" title="Uzaklaştır">−</button>
+                <button id="btnZoomReset" type="button" class="px-2 py-1 text-amber-300 border-x border-slate-700 hover:bg-slate-800" title="Sıfırla">100%</button>
+                <button id="btnZoomIn" type="button" class="px-2 py-1 text-slate-300 hover:bg-slate-800" title="Yakınlaştır">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scrollable, Non-Clipping Zoomable Image Stage -->
+          <div id="imageScrollContainer" class="custom-scroll relative flex-1 bg-black p-2 sm:p-3 overflow-auto min-h-[290px] max-h-[66vh] flex items-start justify-center">
+            <div id="imageStage" class="image-stage my-auto">
+              <img id="studyImage" src="" alt="Rohen Kadavra Görseli" class="block rounded-lg select-none" style="max-height: 60vh; width: auto; height: auto;" />
+              <div id="masksLayer" class="absolute inset-0"></div>
+            </div>
+          </div>
+
+          <!-- Cross-View & Related Structures Bar ("Diğer Görünümler & İlişkili Yapılar") -->
+          <div id="crossViewBar" class="hidden border-t border-slate-800/80 bg-slate-950/90 px-3.5 py-2.5 space-y-2">
+            <div id="crossViewRow" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
+              <span class="shrink-0 text-[11px] font-bold text-sky-400">Diğer Görünümler:</span>
+              <div id="crossViewChips" class="flex items-center gap-1.5 shrink-0 sm:flex-wrap"></div>
+            </div>
+            <div id="relatedRow" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
+              <span class="shrink-0 text-[11px] font-bold text-emerald-400">İlişkili (Damar/Sinir/Yapı):</span>
+              <div id="relatedChips" class="flex items-center gap-1.5 shrink-0 sm:flex-wrap"></div>
+            </div>
+          </div>
+
+          <!-- Collapsible Current Plate Legend Strip -->
+          <div class="border-t border-slate-800/80 bg-slate-950/70">
+            <button id="togglePlateLegendBtn" type="button" class="w-full flex items-center justify-between px-3.5 py-2 text-[11px] font-semibold text-slate-300 hover:text-white transition">
+              <span>Bu Görseldeki Tüm Pinler (<span id="platePinCount">0</span> yapı)</span>
+              <span id="plateLegendChevron" class="text-slate-400">Göster ▾</span>
+            </button>
+            <div id="plateLegendList" class="hidden custom-scroll max-h-48 overflow-y-auto border-t border-slate-800/70 px-3 py-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: 3-MODE STUDY ENGINE (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+
+            <!-- 3-Way Study Mode Segmented Control -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Çalışma Modu</span>
+                <span id="cardRetrievabilityBadge" class="rounded-md bg-slate-800 px-2 py-0.5 font-mono-code text-[10px] text-slate-300">Yeni Kart</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1 text-[11px] font-bold">
+                <button id="btnModeTeach" type="button" class="rounded-lg py-1.5 text-center transition">Öğretme</button>
+                <button id="btnModeQuiz" type="button" class="rounded-lg py-1.5 text-center transition">4 Şıklı Test</button>
+                <button id="btnModeTyping" type="button" class="rounded-lg py-1.5 text-center transition">Yazmalı</button>
+              </div>
+            </div>
+
+            <!-- MODE A: 4-CHOICE QUIZ PANEL -->
+            <div id="quizPanel" class="hidden space-y-2">
+              <div class="text-[11px] text-slate-400">Aynı yapı sınıfından seçilen 4 şıktan doğru Latince terimi işaretle:</div>
+              <div id="quizOptionsWrap" class="grid grid-cols-1 gap-2"></div>
+            </div>
+
+            <!-- MODE B: STRICT LATIN TYPING PANEL -->
+            <div id="typingPanel" class="space-y-2.5">
+              <div class="flex items-center gap-1 flex-wrap">
+                <button type="button" data-ins="Musculus " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-emerald-300">M.</button>
+                <button type="button" data-ins="Arteria " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-rose-300">A.</button>
+                <button type="button" data-ins="Vena " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-sky-300">V.</button>
+                <button type="button" data-ins="Nervus " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-amber-300">N.</button>
+                <button type="button" data-ins="Ligamentum " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-indigo-300">Lig.</button>
+                <button type="button" data-ins="Processus " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-slate-300">Proc.</button>
+                <button type="button" data-ins="Foramen " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-slate-300">For.</button>
+                <button type="button" data-ins="Glandula " class="abbr-chip rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[11px] font-mono-code text-purple-300">Gl.</button>
+              </div>
+
+              <form id="answerForm" class="space-y-2" autocomplete="off">
+                <input id="answerInput" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Örn: m. sternocleidomastoideus veya a. carotis"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-medium text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25" />
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="submit" class="rounded-xl bg-amber-500 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition">Kontrol Et (Enter)</button>
+                  <button type="button" id="revealBtn" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:bg-slate-700 transition">Cevabı Göster</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Hint & Prev/Next Bar -->
+            <div class="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+              <button id="hintBtn" type="button" class="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20">İpucu — 0/3</button>
+              <div class="flex items-center gap-1 ml-auto flex-wrap justify-end">
+                <button id="prevImgBtn" type="button" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20" title="Önceki fotoğrafa geç (Shift+←)">« Foto</button>
+                <button id="prevCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">← Pin</button>
+                <button id="nextCardBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">Pin →</button>
+                <button id="nextImgBtn" type="button" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20" title="Sonraki fotoğrafa geç (Shift+→)">Foto »</button>
+              </div>
+            </div>
+
+            <!-- 3-Step High-Yield Hint Box -->
+            <div id="hintBox" class="hidden rounded-xl border border-sky-500/35 bg-sky-950/45 p-3 text-xs space-y-2">
+              <div id="hint1Text" class="text-amber-200 leading-relaxed"></div>
+              <div id="hint2Text" class="hidden text-sky-200 border-t border-sky-500/20 pt-1.5"></div>
+              <div id="hint3Text" class="hidden font-mono-code text-emerald-300 border-t border-sky-500/20 pt-1.5 tracking-wide"></div>
+            </div>
+
+            <!-- Feedback & Diff Box -->
+            <div id="feedbackBox" class="hidden rounded-xl border p-3 text-xs space-y-1.5">
+              <div id="feedbackHeader" class="flex items-center justify-between font-bold text-xs"></div>
+              <div id="diffDisplay" class="font-mono-code text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- REVEALED ANSWER & TEACH/SRS PANEL -->
+            <div id="answerRevealBox" class="hidden rounded-2xl border border-emerald-500/30 bg-slate-950/90 p-4 space-y-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Terminologia Anatomica (Latince)</span>
+                  <span id="teachBadge" class="hidden rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">Öğretme Modu</span>
+                </div>
+                <div id="revealLatin" class="mt-1 text-xl font-extrabold text-white leading-snug tracking-tight"></div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2 border-t border-slate-800/80 pt-2.5 sm:grid-cols-2">
+                <div class="rounded-xl bg-slate-900/90 p-2.5 border border-slate-800">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Yapı Sınıfı &amp; Bölüm</div>
+                  <div id="revealClassInfo" class="mt-0.5 text-xs font-semibold text-amber-300"></div>
+                </div>
+                <div class="rounded-xl bg-slate-900/90 p-2.5 border border-slate-800">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Rohen Lejant (EN)</div>
+                  <div id="revealEnglish" class="mt-0.5 text-xs font-medium text-slate-200"></div>
+                </div>
+              </div>
+
+              <!-- Toggleable Built-in TUS & 2. Sınıf Komite Hap Bilgi -->
+              <div id="tusNoteSection" class="border-t border-slate-800/80 pt-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">TUS &amp; Komite Hap Bilgi</span>
+                    <span id="tusCommitteeBadge" class="hidden rounded-full bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 text-[9px] font-bold text-amber-300"></span>
+                  </div>
+                  <button id="btnToggleTusNotes" type="button" class="rounded-md border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition">Açık</button>
+                </div>
+                <div id="tusNoteBox" class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-2.5 text-xs leading-relaxed text-amber-100/95"></div>
+              </div>
+
+              <!-- User's Own Personal Note + Optional Latin Edit -->
+              <div class="space-y-2 border-t border-slate-800/80 pt-2.5">
+                <div>
+                  <label for="inpClinical" class="block text-[10px] font-bold uppercase tracking-wider text-sky-300 mb-1">Kendi Klinik Notun (Otomatik Kayıt)</label>
+                  <textarea id="inpClinical" rows="2" placeholder="Kendi komite notunu, hocanın vurguladığı detayı veya ipucunu buraya yaz..." class="w-full rounded-xl border border-slate-800 bg-slate-900 p-2 text-xs text-slate-200 focus:border-sky-500 focus:outline-none resize-y"></textarea>
+                </div>
+                <details class="text-[11px] text-slate-400">
+                  <summary class="cursor-pointer hover:text-amber-300 font-medium">Latince terimi düzenle</summary>
+                  <input id="inpEditLatin" type="text" class="mt-1.5 w-full rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none" />
+                </details>
+              </div>
+
+              <!-- SRS Rating Buttons -->
+              <div class="border-t border-slate-800/80 pt-3">
+                <div class="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Tekrar aralığını seç (SRS):</span>
+                  <span class="font-mono-code text-[10px]">Tuşlar: 1 • 2 • 3 • 4</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-rate="1" class="rate-btn flex flex-col items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/15 py-2 text-rose-200 hover:bg-rose-500/30 transition">
+                    <span class="text-xs font-bold">Tekrar</span>
+                    <span id="rateInt1" class="mt-0.5 text-[10px] text-rose-300/90">10 dk</span>
+                  </button>
+                  <button type="button" data-rate="2" class="rate-btn flex flex-col items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/15 py-2 text-amber-200 hover:bg-amber-500/30 transition">
+                    <span class="text-xs font-bold">Zor</span>
+                    <span id="rateInt2" class="mt-0.5 text-[10px] text-amber-300/90">1 gün</span>
+                  </button>
+                  <button type="button" data-rate="3" class="rate-btn flex flex-col items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-emerald-200 hover:bg-emerald-500/30 transition">
+                    <span class="text-xs font-bold">İyi</span>
+                    <span id="rateInt3" class="mt-0.5 text-[10px] text-emerald-300/90">3 gün</span>
+                  </button>
+                  <button type="button" data-rate="4" class="rate-btn flex flex-col items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/15 py-2 text-sky-200 hover:bg-sky-500/30 transition">
+                    <span class="text-xs font-bold">Kolay</span>
+                    <span id="rateInt4" class="mt-0.5 text-[10px] text-sky-300/90">6 gün</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shortcuts Footer -->
+          <div class="hidden sm:flex glass-card rounded-xl px-3.5 py-2 text-[11px] text-slate-400 items-center justify-between gap-2">
+            <span><kbd class="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">Space</kbd> İlerle/Aç • <kbd class="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">1-4</kbd> Puanla • <kbd class="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">←/→</kbd> Geç</span>
+            <span id="streakPill" class="font-semibold text-amber-400"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: VISUAL EXPLORE (ROHEN REGIONAL + CLASSES) ==================== -->
+    <section id="view-explore" class="hidden space-y-6">
+      <!-- Rohen 7th Ed Exact 8 Regional Chapters & 21 Sub-Regions -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">Rohen Bölgesel Anatomi (8 Ana Bölge • 21 Alt Bölüm)</h2>
+            <p class="text-xs text-slate-400">Kitabın kendi bölgesel ayrımına göre ister ana bölgeye ister alt bölüme (örn. <em>2.4 Ağız &amp; Burun</em>, <em>7.3 Omuz, Kol &amp; El</em>) tek tıkla gir.</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="expSelectAllBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">Hepsini Seç</button>
+            <button id="expClearAllBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700">Temizle</button>
+            <button id="expStartNormalBtn" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25">Seçilenleri Sıralı Çalış</button>
+            <button id="expStartMixedBtn" type="button" class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400">Seçilenleri Karışık Çalış</button>
+          </div>
+        </div>
+        <div id="exploreChapterGrid" class="grid grid-cols-1 gap-3.5 lg:grid-cols-2"></div>
+      </div>
+
+      <!-- 8 Structure Classes Visual Grid -->
+      <div class="space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white">Yapı Türüne Göre Çalış (8 Anatomik Sınıf)</h2>
+          <p class="text-xs text-slate-400">Tüm kitaptan sadece arterleri, sinirleri, kasları veya kemikleri ayrı ayrı çalış.</p>
+        </div>
+        <div id="exploreCategoryGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+      </div>
+
+      <!-- Incomplete / Supplementary Pages Directory (Exact Topics & Pages) -->
+      <div id="incompleteGuideWrap" class="hidden glass-card rounded-2xl p-4 space-y-3 border-amber-500/35">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-sm font-extrabold text-amber-300">Tam Tamamlanmamış / Ek Sayfalar Rehberi (Sayı Modu)</h2>
+            <p class="text-xs text-slate-400">Bu sayfalarda PDF katmanı nedeniyle otomatik iğne kutusu eksiktir. Hangi konu ve sayfa olduğunu aşağıdan görüp tek tıkla açabilirsin.</p>
+          </div>
+          <button id="btnStudyOnlyIncomplete" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition">Sadece Ek Sayfaları Çalış</button>
+        </div>
+        <div id="incompleteGuideList" class="custom-scroll max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SEARCH & BROWSE (CARDS OR PLATES) ==================== -->
+    <section id="view-browse" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Anatomi Arşivi &amp; Akıllı Arama</h2>
+            <p class="text-[11px] text-slate-400">Latince, kısaltma (<code>m.</code>, <code>a.</code>, <code>n.</code>), Türkçe (<em>sinir, arter, kalp, mide, kemik...</em>) veya sayfa numarası ara.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px] font-bold">
+              <button id="btnBrowseModeCards" type="button" class="rounded-md px-2.5 py-1 bg-amber-500 text-slate-950">Yapılar (Kart)</button>
+              <button id="btnBrowseModePlates" type="button" class="rounded-md px-2.5 py-1 text-slate-300 hover:text-white">Görseller (Levha)</button>
+            </div>
+            <span id="browseCount" class="font-mono-code text-xs text-amber-300 font-bold">0 kart</span>
+            <button id="btnStudyFiltered" type="button" class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition">Bu Sonuçları Çalış →</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
+          <input id="browseSearch" type="text" placeholder="Latince, Türkçe (sinir, arter, mide, beyin, kemik...), İngilizce veya sayfa ara..." class="sm:col-span-6 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none" />
+          <select id="browseChapterFilter" class="sm:col-span-3 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"></select>
+          <select id="browseStatusFilter" class="sm:col-span-3 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100">
+            <option value="all">Tüm Durumlar</option>
+            <option value="due">Vadesi Gelenler</option>
+            <option value="leech">Zorlanılanlar (Leech)</option>
+            <option value="fav">Favoriler (★)</option>
+            <option value="tus">TUS / Komite Hap Bilgili</option>
+            <option value="noted">Kendi Notlularım</option>
+            <option value="learned">Öğrenilenler</option>
+            <option value="new">Henüz Çalışılmamış</option>
+          </select>
+        </div>
+
+        <!-- 8 Category Filter Chips -->
+        <div id="browseCategoryChips" class="flex flex-wrap gap-1.5 pt-1"></div>
+      </div>
+
+      <div id="browseGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <div id="browseMoreWrap" class="hidden text-center pt-1">
+        <button id="btnBrowseMore" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">Daha Fazla Göster</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ANALYTICS & MEMORY ==================== -->
+    <section id="view-analytics" class="hidden space-y-5">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Toplam Kart</div>
+          <div id="kpiTotal" class="mt-1 text-2xl font-extrabold text-white">0</div>
+          <div id="kpiStudiedSub" class="mt-1 text-[11px] text-slate-400">0 çalışıldı</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Vadesi Gelen</div>
+          <div id="kpiDue" class="mt-1 text-2xl font-extrabold text-amber-400">0</div>
+          <div id="kpiTodaySub" class="mt-1 text-[11px] text-slate-400">Bugün: 0 tekrar</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Ort. Hatırlama (R)</div>
+          <div id="kpiAvgR" class="mt-1 text-2xl font-extrabold text-emerald-400">—</div>
+          <div id="kpiMasteredSub" class="mt-1 text-[11px] text-slate-400">0 pekişmiş (≥7g)</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Zorlanılan (Leech)</div>
+          <div id="kpiLeech" class="mt-1 text-2xl font-extrabold text-rose-400">0</div>
+          <div id="kpiAccuracySub" class="mt-1 text-[11px] text-slate-400">Doğruluk: —</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Yapı Sınıfı Bazlı İlerleme</h3>
+            <p class="text-[11px] text-slate-400">8 anatomik sınıfta toplam ve çalışılan kart dağılımı</p>
+          </div>
+          <div class="relative h-64">
+            <canvas id="memoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Bölüm Bazlı İlerleme (12 Modül)</h3>
+            <p class="text-[11px] text-slate-400">Her Rohen bölümündeki ilerleme oranın</p>
+          </div>
+          <div id="chapterProgressList" class="custom-scroll space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white">Kart Bazlı Hafıza &amp; Tekrar Tablosu</h3>
+          <div class="flex flex-wrap gap-2">
+            <input id="memorySearch" type="text" placeholder="Latince veya Türkçe ara..." class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+            <select id="memoryStatusFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100">
+              <option value="studied">Çalışılmış Kartlar</option>
+              <option value="due">Vadesi Gelenler</option>
+              <option value="leech">Zorlanılan (Leech)</option>
+              <option value="all">Tümü (İlk 100)</option>
+            </select>
+          </div>
+        </div>
+        <div class="custom-scroll overflow-x-auto max-h-96">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 bg-slate-950 text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="px-3 py-2">Latince Yapı</th>
+                <th class="px-3 py-2">Sınıf</th>
+                <th class="px-3 py-2">Sayfa / Ok</th>
+                <th class="px-3 py-2">Durum</th>
+                <th class="px-3 py-2">Aralık</th>
+                <th class="px-3 py-2">Hatırlama</th>
+                <th class="px-3 py-2 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="memoryTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. ROHEN CHAPTERS, STRUCTURE CATEGORIES & TURKISH SYNONYMS
+      // =======================================================================
+      const REGIONS = [
+        { id: 1, p1: 1, p2: 18, label: '1. Genel Anatomi', sub: 'S. 1–18', subs: [
+          { id: '1.1', p1: 1, p2: 18, label: '1.1 İskelet, Eklem, Kas & Sistemler' },
+        ]},
+        { id: 2, p1: 19, p2: 186, label: '2. Baş ve Boyun (Head & Neck)', sub: 'S. 19–186', subs: [
+          { id: '2.1', p1: 19, p2: 63, label: '2.1 Kafatası ve Baş Kasları' },
+          { id: '2.2', p1: 64, p2: 83, label: '2.2 Kraniyal Sinirler ve Baş Bölgeleri' },
+          { id: '2.3', p1: 84, p2: 142, label: '2.3 Beyin ve Duyu Organları' },
+          { id: '2.4', p1: 143, p2: 153, label: '2.4 Ağız ve Burun Boşluğu' },
+          { id: '2.5', p1: 154, p2: 186, label: '2.5 Boyun ve Boyun Organları' },
+        ]},
+        { id: 3, p1: 187, p2: 242, label: '3. Gövde (Trunk)', sub: 'S. 187–242', subs: [
+          { id: '3.1', p1: 187, p2: 203, label: '3.1 Omurga ve Toraks İskeleti' },
+          { id: '3.2', p1: 204, p2: 220, label: '3.2 Göğüs, Karın Duvarı & İnguinal' },
+          { id: '3.3', p1: 221, p2: 242, label: '3.3 Sırt, Omurilik ve Ense Bölgesi' },
+        ]},
+        { id: 4, p1: 243, p2: 290, label: '4. Toraks Organları (Thoracic)', sub: 'S. 243–290', subs: [
+          { id: '4.1', p1: 243, p2: 251, label: '4.1 Solunum Sistemi ve Akciğerler' },
+          { id: '4.2', p1: 252, p2: 273, label: '4.2 Kalp (Cor) ve Damarları' },
+          { id: '4.3', p1: 274, p2: 290, label: '4.3 Mediastinum, Diyafram & Kesitler' },
+        ]},
+        { id: 5, p1: 291, p2: 322, label: '5. Karın Organları (Abdominal)', sub: 'S. 291–322', subs: [
+          { id: '5.1', p1: 291, p2: 301, label: '5.1 Mide, Karaciğer, Pankreas & Dalak' },
+          { id: '5.2', p1: 302, p2: 322, label: '5.2 Karın Damarları ve Diseksiyon' },
+        ]},
+        { id: 6, p1: 323, p2: 367, label: '6. Retroperiton ve Pelvis', sub: 'S. 323–367', subs: [
+          { id: '6.1', p1: 323, p2: 335, label: '6.1 Üriner Sistem ve Retroperiton' },
+          { id: '6.2', p1: 336, p2: 351, label: '6.2 Erkek Genital Sistemi ve Pelvis' },
+          { id: '6.3', p1: 352, p2: 367, label: '6.3 Kadın Genital Sistemi ve Pelvis' },
+        ]},
+        { id: 7, p1: 368, p2: 432, label: '7. Üst Ekstremite (Upper Limb)', sub: 'S. 368–432', subs: [
+          { id: '7.1', p1: 368, p2: 394, label: '7.1 İskelet, Eklemler ve Kaslar' },
+          { id: '7.2', p1: 395, p2: 405, label: '7.2 Damarlar ve Sinirler' },
+          { id: '7.3', p1: 406, p2: 432, label: '7.3 Bölgesel: Omuz, Kol, Önkol & El' },
+        ]},
+        { id: 8, p1: 433, p2: 502, label: '8. Alt Ekstremite (Lower Limb)', sub: 'S. 433–502', subs: [
+          { id: '8.1', p1: 433, p2: 464, label: '8.1 İskelet, Eklemler ve Kaslar' },
+          { id: '8.2', p1: 465, p2: 474, label: '8.2 Damarlar ve Sinirler' },
+          { id: '8.3', p1: 475, p2: 502, label: '8.3 Bölgesel: Gluteal, Uyluk, Bacak & Ayak' },
+        ]},
+      ];
+      const CHAPTERS = REGIONS;
+
+      const CATEGORIES = [
+        { id: 'muscles', label: 'Kaslar & Fasyalar', code: 'M.', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/35', chartColor: '#10b981' },
+        { id: 'arteries', label: 'Arterler', code: 'A.', badge: 'bg-rose-500/15 text-rose-300 ring-rose-500/35', chartColor: '#f43f5e' },
+        { id: 'veins', label: 'Venler & Sinüsler', code: 'V.', badge: 'bg-sky-500/15 text-sky-300 ring-sky-500/35', chartColor: '#38bdf8' },
+        { id: 'nerves', label: 'Sinirler & SSS', code: 'N.', badge: 'bg-amber-500/15 text-amber-300 ring-amber-500/35', chartColor: '#f59e0b' },
+        { id: 'bones', label: 'Kemik & Kıkırdak', code: 'Os', badge: 'bg-stone-500/20 text-stone-200 ring-stone-400/35', chartColor: '#a8a29e' },
+        { id: 'joints', label: 'Eklem & Bağlar', code: 'Lig.', badge: 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/35', chartColor: '#818cf8' },
+        { id: 'organs', label: 'Organlar & Bezler', code: 'Gl.', badge: 'bg-purple-500/15 text-purple-300 ring-purple-500/35', chartColor: '#c084fc' },
+        { id: 'other', label: 'Boşluk, Kanal & Lenf', code: 'Sp.', badge: 'bg-teal-500/15 text-teal-300 ring-teal-500/35', chartColor: '#2dd4bf' },
+      ];
+      const CAT_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+
+      const TR_SYNONYMS = {
+        'kas': ['musculus', 'musculi', 'tendo', 'fascia'],
+        'tendon': ['tendo', 'tendines'],
+        'arter': ['arteria', 'arteriae', 'aorta'],
+        'atardamar': ['arteria', 'arteriae', 'aorta'],
+        'damar': ['arteria', 'vena', 'vas'],
+        'ven': ['vena', 'venae', 'sinus'],
+        'toplardamar': ['vena', 'venae'],
+        'sinir': ['nervus', 'nervi', 'plexus', 'ganglion'],
+        'beyin': ['cerebrum', 'cerebri', 'gyrus', 'sulcus', 'cortex', 'lobus'],
+        'beyincik': ['cerebellum'],
+        'omurilik': ['medulla spinalis'],
+        'kemik': ['os ', 'ossa', 'processus', 'foramen', 'condylus', 'crista'],
+        'kikirdak': ['cartilago'],
+        'eklem': ['articulatio', 'capsula', 'meniscus'],
+        'bag': ['ligamentum', 'ligamenta'],
+        'bez': ['glandula'],
+        'tukuruk': ['parotidea', 'submandibularis', 'sublingualis', 'glandula'],
+        'kalp': ['cor', 'cordis', 'atrium', 'ventriculus', 'valva', 'pericardium'],
+        'akciger': ['pulmo', 'pulmonis', 'bronchus', 'pleura'],
+        'mide': ['gaster', 'gastrica', 'pylorus', 'cardia', 'fundus'],
+        'karaciger': ['hepar', 'hepatica', 'biliaris'],
+        'bobrek': ['ren', 'renalis', 'ureter'],
+        'dalak': ['splen', 'lien'],
+        'pankreas': ['pancreas'],
+        'bagirsak': ['intestinum', 'duodenum', 'jejunum', 'ileum', 'colon', 'rectum'],
+        'dil': ['lingua', 'lingualis', 'glossus'],
+        'goz': ['oculi', 'opticus', 'orbita', 'retina', 'cornea'],
+        'kulak': ['auris', 'tympani', 'cochlea', 'stapes', 'malleus'],
+        'burun': ['nasus', 'nasalis', 'concha'],
+        'agiz': ['oris', 'oralis', 'palatum', 'bucca'],
+        'girtlak': ['larynx', 'laryngeus'],
+        'yutak': ['pharynx', 'pharyngeus'],
+        'kafatasi': ['cranium', 'calvaria', 'basis cranii'],
+        'cene': ['mandibula', 'maxilla'],
+        'omurga': ['vertebra', 'columna vertebralis'],
+        'kaburga': ['costa', 'costae'],
+        'kol': ['brachium', 'humerus', 'radius', 'ulna'],
+        'el': ['manus', 'carpus', 'metacarpus', 'digiti'],
+        'bacak': ['crus', 'femur', 'tibia', 'fibula', 'patella'],
+        'ayak': ['pes', 'pedis', 'tarsus', 'calcaneus', 'talus'],
+        'diyafram': ['diaphragma'],
+        'aort': ['aorta', 'aortae'],
+        'lenf': ['nodus lymphaticus', 'nodi lymphatici', 'lymph'],
+      };
+
+      function getRegionForPage(page) {
+        for (const reg of REGIONS) {
+          if (page >= reg.p1 && page <= reg.p2) {
+            const sub = reg.subs.find((s) => page >= s.p1 && page <= s.p2) || reg.subs[reg.subs.length - 1];
+            return { id: reg.id, label: reg.label, subId: sub.id, subLabel: sub.label };
+          }
+        }
+        const last = REGIONS[REGIONS.length - 1];
+        const lsub = last.subs[last.subs.length - 1];
+        return { id: last.id, label: last.label, subId: lsub.id, subLabel: lsub.label };
+      }
+
+      function classifyStructureJS(latin, raw = '', title = '') {
+        const s = `${latin} ${raw}`.toLowerCase();
+        const t = (title || '').toLowerCase();
+        if (/\b(muscul\w*|tendo|tendin\w*|aponeurosi\w*|fasci\w*|retinaculum|diaphragma|sphincter|platysma|galea|triceps|biceps|quadriceps|deltoid\w*|trapezius|masseter|buccinator|orbicularis|pectoralis|sartorius|gastrocnemius|soleus|muscle|muscles|tendon|venter)\b/.test(s)) return 'muscles';
+        if (/\b(arteri\w*|aorta|aortae|aorticus|truncus brachiocephalicus|truncus coeliacus|truncus pulmonalis|arcus aortae|artery|arteries|carotid|subclavian|coronary)\b/.test(s)) return 'arteries';
+        if (/\b(vena|venae|venos\w*|sinus (sagittalis|transversus|sigmoideus|rectus|cavernosus|petrosus|occipitalis|coronarius)|confluens sinuum|vein|veins|jugular|saphenous|portal|cava)\b/.test(s)) return 'veins';
+        if (/\b(nerv\w*|plexus (brachialis|cervicalis|lumbalis|sacralis|coeliacus|hypogastricus|choroid\w*)|gangli\w*|gyrus|gyri|cerebr\w*|cerebell\w*|medulla|pons|mesencephalon|thalamus|hypothalamus|hypophysis|chiasma|tractus|fornix|corpus callosum|hippocampus|ventriculus (lateralis|tertius|quartus)|dura mater|arachnoid\w*|pia mater|falx|tentorium|cauda equina|radix|ramus (communicans|cutaneus|muscularis|lingualis|mandibularis|maxillaris|ophthalmicus|palmaris|plantaris|digitalis)|stria|nucleus|nerve|nerves|brain|spinal cord|retina|cornea|cochlea|optic)\b/.test(s)) return 'nerves';
+        if (/\b(ligament\w*|articulat\w*|membrana|capsula articularis|meniscus|discus|labrum|symphysis|bursa|synovi\w*|joint|ligament|sutura)\b/.test(s)) return 'joints';
+        if (/\b(os |ossa |ossis|processus|foramen|foramina|fossa|crista|spina|tuberculum|tuberositas|condylus|epicondylus|trochanter|trochlea|malleolus|acetabulum|incisura|fissura|canalis|meatus|sulcus|linea|margo|facies|angulus|basis|apex|caput|collum|corpus|lamina|arcus|ala|cornu|protuberantia|cartilag\w*|costa|costae|vertebra|sternum|clavicula|scapula|humerus|radius|ulna|carpus|metacarp\w*|phalanx|femur|patella|tibia|fibula|tarsus|calcaneus|talus|pelvis|ilium|ischium|pubis|sacrum|coccyx|cranium|mandibula|maxilla|zygomatic\w*|frontale|parietale|temporale|occipitale|sphenoidale|ethmoidale|palatinum|vomer|hyoideum|dens|dentes|acromion|glabella|sella|hamulus|rostrum|bone|skull|rib|tooth|cartilage)\b/.test(s)) return 'bones';
+        if (/\b(glandul\w*|cor\b|cordis|atrium|ventriculus|valva|pericard\w*|myocard\w*|pulmo|pulmon\w*|bronch\w*|trachea|larynx|pharynx|oesophag\w*|gaster|gastric\w*|stomach|pylor\w*|cardia|fundus|duoden\w*|jejun\w*|ileum|caecum|appendix|colon|rectum|hepar|hepatic\w*|vesica|ductus|pancreas|ren\b|renis|renal\w*|ureter|urethra|uterus|ovarium|vagina|testis|epididymis|prostata|penis|lingua|palatum|uvula|gingiva|labium|nasus|concha|sinus (frontalis|maxillaris|sphenoidalis|ethmoidalis)|mucos\w*|plica|tunica|omentum|mesenter\w*|peritone\w*|pleura|mediastin\w*|lobus|mamma|tonsilla|thymus|splen|lien|organ|gland|lung|heart|liver|kidney|bladder|flexura)\b/.test(s)) return 'organs';
+        if (/skull|bone|skeleton|vertebra|pelvis|teeth|osteology/.test(t)) return 'bones';
+        if (/muscle|myology/.test(t)) return 'muscles';
+        if (/brain|nerve|spinal|sensory|eye|ear/.test(t)) return 'nerves';
+        return 'other';
+      }
+
+      // =======================================================================
+      // 2. LATIN NORMALIZER & DIFF ENGINE
+      // =======================================================================
+      const ABBR_EXPAND = {
+        'm': 'musculus', 'mm': 'musculi', 'a': 'arteria', 'aa': 'arteriae',
+        'v': 'vena', 'vv': 'venae', 'n': 'nervus', 'nn': 'nervi',
+        'lig': 'ligamentum', 'ligg': 'ligamenta', 'proc': 'processus', 'for': 'foramen',
+        'tub': 'tuberculum', 'art': 'articulatio', 'gl': 'glandula', 'r': 'ramus', 'rr': 'rami',
+        'tr': 'truncus', 'fac': 'facies', 'sulc': 'sulcus', 'can': 'canalis',
+        'epicond': 'epicondylus', 'cond': 'condylus',
+        'ant': 'anterior', 'post': 'posterior', 'sup': 'superior', 'inf': 'inferior',
+        'med': 'medialis', 'lat': 'lateralis', 'ext': 'externus', 'int': 'internus',
+      };
+
+      function normalizePlain(str) {
+        return String(str || '')
+          .toLowerCase()
+          .replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u')
+          .replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function normalizeLatin(str) {
+        const cleaned = normalizePlain(String(str || '').replace(/\./g, ' '));
+        if (!cleaned) return '';
+        return cleaned.split(' ').map((w) => ABBR_EXPAND[w] || w).join(' ');
+      }
+
+      function levenshtein(a, b) {
+        const m = a.length, n = b.length;
+        if (m === 0) return n;
+        if (n === 0) return m;
+        const dp = new Int32Array(n + 1);
+        for (let j = 0; j <= n; j++) dp[j] = j;
+        for (let i = 1; i <= m; i++) {
+          let prev = dp[0];
+          dp[0] = i;
+          for (let j = 1; j <= n; j++) {
+            const temp = dp[j];
+            dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+            prev = temp;
+          }
+        }
+        return dp[n];
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function evaluateLatinAnswer(userRaw, targetRaw) {
+        const uNorm = normalizeLatin(userRaw);
+        const tNorm = normalizeLatin(targetRaw);
+        if (!uNorm) return { status: 'empty', sim: 0, dist: 0, uNorm, tNorm };
+        if (uNorm === tNorm) return { status: 'exact', sim: 100, dist: 0, uNorm, tNorm };
+        const dist = levenshtein(uNorm, tNorm);
+        const sim = Math.max(0, Math.round((1 - dist / Math.max(uNorm.length, tNorm.length, 1)) * 100));
+        if (dist <= 2 && sim >= 80) return { status: 'typo', sim, dist, uNorm, tNorm };
+        return { status: 'wrong', sim, dist, uNorm, tNorm };
+      }
+
+      function buildWordDiffHtml(uNorm, tNorm) {
+        const uWords = uNorm.split(' ').filter(Boolean);
+        const tWords = tNorm.split(' ').filter(Boolean);
+        return tWords.map((tw, i) => {
+          const uw = uWords[i] || '';
+          if (uw === tw) return `<span class="text-emerald-400">${escapeHtml(tw)}</span>`;
+          if (uw && levenshtein(uw, tw) <= 2) {
+            return `<span class="text-amber-300 underline decoration-wavy">${escapeHtml(uw)}</span><span class="text-slate-500">→</span><span class="text-emerald-300">${escapeHtml(tw)}</span>`;
+          }
+          return `<span class="text-rose-400 line-through">${escapeHtml(uw || '___')}</span> <span class="text-emerald-300">${escapeHtml(tw)}</span>`;
+        }).join(' ');
+      }
+
+      // =======================================================================
+      // 3. INDEXEDDB & LOCALSTORAGE (100% COMPATIBLE WITH EXISTING PACKS/SAVES)
+      // =======================================================================
+      const DB_NAME = 'RohenProAnkiDB_v1';
+      const SAVE_KEY = 'rohen_pro_anki_save_v2';
+      const LEGACY_SAVE_KEY = 'rohen_pro_anki_save_v1';
+
+      let _idbConn = null;
+      function openIDB() {
+        if (_idbConn) return Promise.resolve(_idbConn);
+        return new Promise((resolve, reject) => {
+          try {
+            if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB yok')); return; }
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+              if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
+            };
+            req.onsuccess = () => { _idbConn = req.result; resolve(_idbConn); };
+            req.onerror = () => reject(req.error);
+          } catch (err) { reject(err); }
+        });
+      }
+
+      async function idbPut(store, key, val) {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbGet(store, key) {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readonly');
+          const req = tx.objectStore(store).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbClearAll() {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['meta', 'images'], 'readwrite');
+          tx.objectStore('meta').clear();
+          tx.objectStore('images').clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // =======================================================================
+      // 4. PREVIEW DECK (16 CARDS ACROSS 4 PLATES)
+      // =======================================================================
+      function makePreviewCanvas(kind) {
+        const c = document.createElement('canvas');
+        c.width = 760; c.height = 540;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#090b10';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 56, c.height);
+        ctx.fillRect(c.width - 56, 0, 56, c.height);
+
+        const drawPin = (num, side, y, tx, ty) => {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          const sx = side === 'left' ? 54 : c.width - 54;
+          ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 18px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(num), side === 'left' ? 28 : c.width - 28, y);
+        };
+
+        if (kind === 'skull') {
+          ctx.fillStyle = '#e7d5ad'; ctx.strokeStyle = '#8b7355'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(380, 280, 190, 215, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.ellipse(380, 325, 40, 50, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f5e6c8';
+          ctx.beginPath(); ctx.ellipse(325, 295, 18, 32, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(435, 295, 18, 32, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawPin(1, 'left', 120, 380, 120);
+          drawPin(2, 'left', 295, 325, 295);
+          drawPin(3, 'right', 200, 550, 200);
+          drawPin(4, 'right', 330, 395, 330);
+        } else if (kind === 'neck') {
+          ctx.fillStyle = '#b45349'; ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(270, 90); ctx.lineTo(490, 440); ctx.lineTo(435, 455); ctx.lineTo(225, 115); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(350, 95); ctx.lineTo(350, 450); ctx.stroke();
+          ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 18;
+          ctx.beginPath(); ctx.moveTo(395, 95); ctx.lineTo(395, 450); ctx.stroke();
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(372, 95); ctx.lineTo(372, 450); ctx.stroke();
+          drawPin(1, 'left', 150, 275, 150);
+          drawPin(2, 'left', 280, 345, 280);
+          drawPin(3, 'right', 190, 405, 190);
+          drawPin(4, 'right', 340, 375, 340);
+        } else if (kind === 'heart') {
+          ctx.fillStyle = '#d97777'; ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(380, 180);
+          ctx.bezierCurveTo(380, 110, 225, 120, 235, 260);
+          ctx.bezierCurveTo(245, 380, 380, 470, 395, 490);
+          ctx.bezierCurveTo(420, 460, 535, 370, 525, 250);
+          ctx.bezierCurveTo(515, 120, 380, 110, 380, 180);
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(410, 145, 62, Math.PI, 0); ctx.lineWidth = 26; ctx.strokeStyle = '#dc2626'; ctx.stroke();
+          ctx.fillStyle = '#2563eb'; ctx.fillRect(285, 65, 36, 125);
+          drawPin(1, 'left', 120, 305, 120);
+          drawPin(2, 'right', 95, 430, 95);
+          drawPin(3, 'left', 340, 380, 340);
+          drawPin(4, 'right', 300, 470, 300);
+        } else {
+          ctx.fillStyle = '#e2a38a'; ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(385, 290, 155, 125, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7c2d12';
+          ctx.beginPath(); ctx.ellipse(275, 160, 95, 55, -0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(290, 210); ctx.lineTo(445, 385); ctx.stroke();
+          drawPin(1, 'left', 155, 250, 155);
+          drawPin(2, 'left', 310, 290, 310);
+          drawPin(3, 'right', 210, 455, 210);
+          drawPin(4, 'right', 370, 440, 370);
+        }
+        return c.toDataURL('image/webp', 0.9);
+      }
+
+      function buildDemoDataset() {
+        return {
+          isDemo: true,
+          source: 'Önizleme Destesi',
+          images: [
+            {
+              id: 'demo_skull', page: 31, chapter: 2, chapterLabel: '2.1 Kafatası & Baş Kasları',
+              title: 'Sayfa 31 • Basis cranii externa', dataUrl: makePreviewCanvas('skull'),
+              pins: [
+                { num: 1, latin: 'Fossa incisiva', raw: 'Incisive fossa', category: 'bones', tusTag: 'Baş-Boyun Komitesi', tusNote: 'N. nasopalatinus ve A. sphenopalatina uç dalları buradan geçer; sert damağın ön orta hattında yer alır.', clinical: '', pos: { x: 0.037, y: 0.222, bw: 0.05, bh: 0.06 } },
+                { num: 2, latin: 'Condylus occipitalis', raw: 'Occipital condyle', category: 'bones', clinical: 'Atlas (C1) ile articulatio atlantooccipitalis eklemini yapar.', pos: { x: 0.037, y: 0.546, bw: 0.05, bh: 0.06 } },
+                { num: 3, latin: 'Arcus zygomaticus', raw: 'Zygomatic arch', category: 'bones', clinical: 'M. masseter yapışma yeridir.', pos: { x: 0.963, y: 0.370, bw: 0.05, bh: 0.06 } },
+                { num: 4, latin: 'Foramen magnum', raw: 'Foramen magnum', category: 'bones', tusTag: 'Baş-Boyun Komitesi', tusNote: 'Medulla oblongata, Aa. vertebrales, A. spinalis anterior/posterior ve CN XI spinal kökleri geçer.', clinical: '', pos: { x: 0.963, y: 0.611, bw: 0.05, bh: 0.06 } },
+              ],
+            },
+            {
+              id: 'demo_neck', page: 168, chapter: 6, chapterLabel: '2.5 Boyun & Boyun Organları',
+              title: 'Sayfa 168 • Regio cervicalis lateralis (Vagina carotica)', dataUrl: makePreviewCanvas('neck'),
+              pins: [
+                { num: 1, latin: 'Musculus sternocleidomastoideus', raw: 'Sternocleidomastoid muscle', category: 'muscles', tusTag: 'Baş-Boyun Komitesi', tusNote: 'CN XI (N. accessorius) ile inerve edilir. Tek taraflı kasılması başı aynı tarafa eğer, çeneyi karşı tarafa çevirir (tortikolis).', clinical: '', pos: { x: 0.037, y: 0.278, bw: 0.05, bh: 0.06 } },
+                { num: 2, latin: 'Arteria carotis communis', raw: 'Common carotid artery', category: 'arteries', clinical: 'C4 seviyesinde A. carotis interna ve externa olarak ikiye ayrılır.', pos: { x: 0.037, y: 0.519, bw: 0.05, bh: 0.06 } },
+                { num: 3, latin: 'Vena jugularis interna', raw: 'Internal jugular vein', category: 'veins', clinical: 'Vagina carotica içinde en lateralde yer alır.', pos: { x: 0.963, y: 0.352, bw: 0.05, bh: 0.06 } },
+                { num: 4, latin: 'Nervus vagus', raw: 'Vagus nerve (CN X)', category: 'nerves', clinical: 'A. carotis ile V. jugularis interna arasında posterior yerleşimlidir.', pos: { x: 0.963, y: 0.630, bw: 0.05, bh: 0.06 } },
+              ],
+            },
+            {
+              id: 'demo_heart', page: 252, chapter: 8, chapterLabel: '4. Göğüs (Toraks) Organları',
+              title: 'Sayfa 252 • Cor et vasa magna', dataUrl: makePreviewCanvas('heart'),
+              pins: [
+                { num: 1, latin: 'Vena cava superior', raw: 'Superior vena cava', category: 'veins', clinical: 'Baş, boyun ve üst ekstremite venöz kanını sağ atriyuma taşır.', pos: { x: 0.037, y: 0.222, bw: 0.05, bh: 0.06 } },
+                { num: 2, latin: 'Arcus aortae', raw: 'Aortic arch', category: 'arteries', clinical: 'Truncus brachiocephalicus, A. carotis communis sin. ve A. subclavia sin. çıkar.', pos: { x: 0.963, y: 0.176, bw: 0.05, bh: 0.06 } },
+                { num: 3, latin: 'Ligamentum arteriosum', raw: 'Arterial ligament', category: 'joints', clinical: 'Fetal ductus arteriosus artığıdır; N. laryngeus recurrens sin. altından döner.', pos: { x: 0.037, y: 0.630, bw: 0.05, bh: 0.06 } },
+                { num: 4, latin: 'Ventriculus sinister', raw: 'Left ventricle', category: 'organs', clinical: 'Sistemik dolaşıma pompaladığı için duvarı sağ ventrikülden ~3 kat kalındır.', pos: { x: 0.963, y: 0.556, bw: 0.05, bh: 0.06 } },
+              ],
+            },
+            {
+              id: 'demo_abdomen', page: 294, chapter: 9, chapterLabel: '5. Karın (Abdomen) Organları',
+              title: 'Sayfa 294 • Gaster et hepar', dataUrl: makePreviewCanvas('abdomen'),
+              pins: [
+                { num: 1, latin: 'Hepar', raw: 'Liver', category: 'organs', clinical: 'Sağ hipokondriyum ve epigastriyumda yer alır.', pos: { x: 0.037, y: 0.287, bw: 0.05, bh: 0.06 } },
+                { num: 2, latin: 'Curvatura gastrica major', raw: 'Greater curvature of stomach', category: 'organs', clinical: 'Omentum majus ve Aa. gastroomentales bu kenara tutunur.', pos: { x: 0.037, y: 0.574, bw: 0.05, bh: 0.06 } },
+                { num: 3, latin: 'Ligamentum hepatoduodenale', raw: 'Hepatoduodenal ligament', category: 'joints', clinical: 'Portal triad (V. portae, A. hepatica propria, Ductus choledochus) içerir.', pos: { x: 0.963, y: 0.389, bw: 0.05, bh: 0.06 } },
+                { num: 4, latin: 'Foramen omentale', raw: 'Omental foramen (Winslow)', category: 'other', clinical: 'Bursa omentalis giriş kapısıdır.', pos: { x: 0.963, y: 0.685, bw: 0.05, bh: 0.06 } },
+              ],
+            },
+          ],
+        };
+      }
+
+      // =======================================================================
+      // 5. STATE & SRS ENGINE
+      // =======================================================================
+      const state = {
+        dataset: null,
+        pinCards: [],
+        imagesById: {},
+        cardsByImgId: {},
+        cardsByCategory: {},
+        cardsByLatinNorm: {},
+        cardsByRoot: {},
+        imageUrlCache: {},
+        memoryBlobs: {},
+        save: {
+          cards: {},
+          daily: { date: new Date().toISOString().slice(0, 10), count: 0, correct: 0, streak: 0 },
+          settings: {
+            chapter: 'all',
+            subregion: 'all',
+            category: 'all',
+            image: 'all',
+            queueMode: 'pedagogical',
+            maskOthers: true,
+            pinType: 'pinned',
+            showTusNotes: true,
+            studyInputMode: 'teach',
+            selectedChapters: REGIONS.map((c) => c.id),
+          },
+        },
+        view: 'study',
+        queue: [],
+        qPos: 0,
+        zoomPct: 100,
+        baseImgWidth: 0,
+        hintLevel: 0,
+        revealed: false,
+        quizAnswered: false,
+        pinEditMode: false,
+        returnOrigin: null, // { queue, qPos, label }
+        plateLegendOpen: false,
+        browseMode: 'cards', // 'cards' | 'plates'
+        browseCategory: 'all',
+        browseLimit: 48,
+        chart: null,
+      };
+
+      function toast(msg, tone = 'info') {
+        const cls = tone === 'err'
+          ? 'border-rose-500/45 text-rose-200'
+          : tone === 'warn'
+            ? 'border-amber-500/45 text-amber-200'
+            : 'border-emerald-500/45 text-emerald-200';
+        const d = document.createElement('div');
+        d.className = `pointer-events-auto rounded-xl bg-slate-900/95 backdrop-blur border ${cls} px-3.5 py-2.5 text-xs font-semibold shadow-2xl`;
+        d.textContent = msg;
+        document.getElementById('toastBox').appendChild(d);
+        setTimeout(() => d.remove(), 3000);
+      }
+
+      function loadSaveFromLocal() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed.cards) state.save.cards = parsed.cards;
+          if (parsed.daily && parsed.daily.date === state.save.daily.date) {
+            state.save.daily = { streak: 0, ...parsed.daily };
+          }
+          if (parsed.settings) {
+            state.save.settings = { ...state.save.settings, ...parsed.settings };
+          }
+        } catch (_) {}
+      }
+
+      function persistSave() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state.save)); } catch (_) {}
+      }
+
+      function getCS(cardId, defaultClinical = '') {
+        if (!state.save.cards[cardId]) {
+          state.save.cards[cardId] = {
+            rep: 0, interval: 0, ef: 2.5, dueTs: 0, lapses: 0, lastTs: 0,
+            clinical: defaultClinical, customLatin: '', fav: false,
+          };
+        }
+        return state.save.cards[cardId];
+      }
+
+      function getRetrievability(cs) {
+        if (!cs || cs.rep === 0 || !cs.lastTs) return null;
+        const elapsedDays = Math.max(0, (Date.now() - cs.lastTs) / (24 * 60 * 60 * 1000));
+        return Math.max(5, Math.min(100, Math.round(Math.exp(-elapsedDays / (Math.max(0.5, cs.interval || 1) * 1.45)) * 100)));
+      }
+
+      function isCardDue(cs) { return cs.rep > 0 && cs.dueTs <= Date.now(); }
+
+      function computeNextSRS(cs, rating) {
+        let rep = cs.rep || 0, interval = cs.interval || 0, ef = cs.ef || 2.5, lapses = cs.lapses || 0, nextMs = 0;
+        if (rating === 1) {
+          rep = 0; interval = 0; lapses += 1; ef = Math.max(1.3, ef - 0.2); nextMs = 10 * 60 * 1000;
+        } else {
+          if (rep === 0) interval = rating === 2 ? 1 : rating === 3 ? 3 : 6;
+          else if (rep === 1) interval = rating === 2 ? 2 : rating === 3 ? 6 : 10;
+          else interval = Math.max(1, Math.round(interval * (rating === 2 ? 1.2 : rating === 3 ? ef : ef * 1.3)));
+          rep += 1;
+          if (rating === 2) ef = Math.max(1.3, ef - 0.15);
+          if (rating === 4) ef = Math.min(3.0, ef + 0.15);
+          nextMs = interval * 24 * 60 * 60 * 1000;
+        }
+        return { rep, interval, ef, lapses, nextMs };
+      }
+
+      function fmtInterval(nextMs, interval) {
+        if (nextMs < 3600 * 1000) return '10 dk';
+        if (interval <= 1) return '1 gün';
+        if (interval < 30) return `${interval} gün`;
+        return `${(interval / 30).toFixed(1)} ay`;
+      }
+
+      // =======================================================================
+      // 6. DATASET INDEXING
+      // =======================================================================
+      function flattenDataset(ds) {
+        state.dataset = ds;
+        const isDemo = Boolean(ds.isDemo);
+        document.getElementById('demoBanner').classList.toggle('hidden', !isDemo);
+        document.getElementById('deckSourceBadge').textContent = isDemo ? 'Önizleme (16)' : 'Rohen Çevrimdışı';
+
+        const cards = [];
+        const imgsById = {};
+        const byImg = {};
+        const byCat = {};
+        const byLatin = {};
+        const byRoot = {};
+        const ROOT_STOP = new Set(['musculus','musculi','arteria','arteriae','vena','venae','nervus','nervi','ligamentum','ligamenta','processus','foramen','foramina','fossa','sulcus','canalis','ramus','rami','pars','caput','corpus','collum','basis','apex','margo','facies','lamina','arcus','crista','spina','linea','tuberculum','condylus','epicondylus','glandula','sinus','plexus','ganglion','tendo','tendines','fascia','articulatio','capsula','membrana','cartilago','os','ossa','ossis','dexter','dextra','dextrum','sinister','sinistra','sinistrum','anterior','posterior','superior','inferior','medialis','lateralis','internus','interna','internum','externus','externa','externum','major','majus','minor','minus','longus','longa','brevis','profundus','profunda','superficialis','communis','proprius','propria','medius','media','primi','secundi','tertius','et','cum','in','de','ad']);
+
+        for (const img of (ds.images || [])) {
+          const reg = getRegionForPage(img.page || 1);
+          const allPins = img.pins || [];
+          imgsById[img.id] = {
+            id: img.id, page: img.page || 1, title: img.title || img.id,
+            chapter: reg.id, chapterLabel: reg.label,
+            subregion: reg.subId, subregionLabel: reg.subLabel,
+            count: allPins.length, file: img.file || '', dataUrl: img.dataUrl || ''
+          };
+          byImg[img.id] = [];
+
+          for (const p of allPins) {
+            const catId = (p.category && CAT_MAP[p.category]) ? p.category : classifyStructureJS(p.latin || '', p.raw || '', img.title || '');
+            const catObj = CAT_MAP[catId];
+            const latinNorm = normalizeLatin(p.latin || '');
+            const card = {
+              cardId: `${img.id}__p${p.num}`,
+              imgId: img.id,
+              page: img.page || 1,
+              chapter: reg.id,
+              chapterLabel: reg.label,
+              subregion: reg.subId,
+              subregionLabel: reg.subLabel,
+              category: catId,
+              categoryLabel: catObj.label,
+              imgTitle: img.title || img.id,
+              file: img.file || '',
+              dataUrl: img.dataUrl || '',
+              num: p.num,
+              latin: p.latin || '',
+              latinNorm,
+              raw: p.raw || '',
+              defaultClinical: p.clinical || '',
+              tusTag: p.tusTag || '',
+              tusNote: p.tusNote || '',
+              pos: p.pos || null,
+              isIncomplete: Boolean(img.isIncomplete || !p.pos),
+              allPins,
+              searchBlob: normalizePlain(`${p.latin || ''} ${latinNorm} ${p.raw || ''} ${img.title || ''} ${reg.label} ${reg.subLabel} ${catObj.label} sayfa ${img.page} ok ${p.num}`),
+            };
+            const idx = cards.length;
+            cards.push(card);
+            byImg[img.id].push(idx);
+            if (!byCat[catId]) byCat[catId] = [];
+            byCat[catId].push(idx);
+            if (latinNorm) {
+              if (!byLatin[latinNorm]) byLatin[latinNorm] = [];
+              byLatin[latinNorm].push(idx);
+              for (const tok of latinNorm.split(' ')) {
+                if (tok.length >= 5 && !ROOT_STOP.has(tok)) {
+                  const stem = tok.slice(0, 6);
+                  if (!byRoot[stem]) byRoot[stem] = [];
+                  if (byRoot[stem].length < 40) byRoot[stem].push(idx);
+                }
+              }
+            }
+          }
+        }
+
+        state.pinCards = cards;
+        state.imagesById = imgsById;
+        state.cardsByImgId = byImg;
+        state.cardsByCategory = byCat;
+        state.cardsByLatinNorm = byLatin;
+        state.cardsByRoot = byRoot;
+
+        const imgTotal = Object.keys(imgsById).length;
+        document.getElementById('badgeTotalDesktop').textContent = String(cards.length);
+        document.getElementById('headerSubtitle').textContent = `${imgTotal} Görsel • ${cards.length} Latince Kart • 12 Bölüm & 8 Sınıf`;
+        document.getElementById('packModalStatus').textContent = isDemo
+          ? 'Şu an 16 kartlık önizleme destesi yüklü. Tam atlas için ZIP yükle.'
+          : `Yüklü: ${imgTotal} fotoğraf, ${cards.length} kart (çevrimdışı hazır).`;
+
+        populateFilterDropdowns();
+        renderBrowseCategoryChips();
+      }
+
+      function populateFilterDropdowns() {
+        const chCounts = {}, catCounts = {};
+        for (const c of state.pinCards) {
+          chCounts[c.chapter] = (chCounts[c.chapter] || 0) + 1;
+          catCounts[c.category] = (catCounts[c.category] || 0) + 1;
+        }
+        const chHtml = `<option value="all">Tüm Bölümler (${state.pinCards.length} Kart)</option>` +
+          CHAPTERS.filter((ch) => chCounts[ch.id] > 0)
+            .map((ch) => `<option value="${ch.id}">${escapeHtml(ch.label)} (${chCounts[ch.id]})</option>`).join('');
+
+        document.getElementById('chapterFilter').innerHTML = chHtml;
+        document.getElementById('chapterFilter').value = state.save.settings.chapter || 'all';
+        document.getElementById('browseChapterFilter').innerHTML = chHtml;
+
+        const catHtml = `<option value="all">Tüm Yapı Sınıfları (${state.pinCards.length})</option>` +
+          CATEGORIES.filter((cat) => catCounts[cat.id] > 0)
+            .map((cat) => `<option value="${cat.id}">${escapeHtml(cat.label)} (${catCounts[cat.id]})</option>`).join('');
+        document.getElementById('categoryFilter').innerHTML = catHtml;
+        document.getElementById('categoryFilter').value = state.save.settings.category || 'all';
+        const pinnedCnt = state.pinCards.filter((c) => Boolean(c.pos)).length;
+        const numOnlyCnt = state.pinCards.length - pinnedCnt;
+        const ptf = document.getElementById('pinTypeFilter');
+        ptf.options[0].textContent = `Tümü (${state.pinCards.length})`;
+        ptf.options[1].textContent = `Sadece İğne Kutucuklu (${pinnedCnt})`;
+        ptf.options[2].textContent = `Sadece Sayı Modu (${numOnlyCnt})`;
+
+        populateImageFilter();
+      }
+
+      function populateImageFilter() {
+        const chVal = document.getElementById('chapterFilter').value;
+        const imgs = Object.values(state.imagesById)
+          .filter((im) => chVal === 'all' || String(im.chapter) === chVal)
+          .sort((a, b) => a.page - b.page);
+        const sel = document.getElementById('imageFilter');
+        sel.innerHTML = `<option value="all">Tüm Görseller (${imgs.length})</option>` +
+          imgs.map((im) => `<option value="${escapeHtml(im.id)}">${escapeHtml(im.title.slice(0, 56))} (${im.count})</option>`).join('');
+        if ([...sel.options].some((o) => o.value === state.save.settings.image)) sel.value = state.save.settings.image;
+        else { sel.value = 'all'; state.save.settings.image = 'all'; }
+      }
+
+      // =======================================================================
+      // 7. QUEUE BUILDER
+      // =======================================================================
+      function shuffleArray(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function rebuildQueue(pinCardIdx = null) {
+        const s = state.save.settings;
+        const selChSet = new Set((s.selectedChapters || []).map(Number));
+        let pool = [];
+
+        for (let i = 0; i < state.pinCards.length; i++) {
+          const c = state.pinCards[i];
+          if (s.subregion && s.subregion !== 'all' && c.subregion !== s.subregion) continue;
+          if (s.chapter !== 'all' && String(c.chapter) !== String(s.chapter)) continue;
+          if (s.chapter === 'all' && (!s.subregion || s.subregion === 'all') && selChSet.size > 0 && !selChSet.has(c.chapter)) continue;
+          if (s.category !== 'all' && c.category !== s.category) continue;
+          if (s.image !== 'all' && c.imgId !== s.image) continue;
+          const hasPos = Boolean((state.save.cards[c.cardId] && state.save.cards[c.cardId].customPos) || c.pos);
+          if (s.pinType === 'pinned' && !hasPos) continue;
+          if (s.pinType === 'number_only' && hasPos) continue;
+          pool.push(i);
+        }
+
+        if (s.queueMode === 'mixed_random') {
+          pool = shuffleArray(pool);
+        } else if (s.queueMode === 'due_only') {
+          pool = pool.filter((i) => isCardDue(getCS(state.pinCards[i].cardId)));
+        } else if (s.queueMode === 'smart') {
+          const due = [], fresh = [], rest = [];
+          for (const i of pool) {
+            const cs = getCS(state.pinCards[i].cardId);
+            if (isCardDue(cs)) due.push(i);
+            else if (cs.rep === 0) fresh.push(i);
+            else rest.push(i);
+          }
+          pool = [...due, ...fresh, ...rest];
+        } else if (s.queueMode === 'weak') {
+          pool.sort((a, b) => {
+            const ca = getCS(state.pinCards[a].cardId), cb = getCS(state.pinCards[b].cardId);
+            return (cb.lapses - ca.lapses) || ((getRetrievability(ca) ?? 50) - (getRetrievability(cb) ?? 50));
+          });
+        } else if (s.queueMode === 'crossview') {
+          const multi = [], seen = new Set();
+          for (const i of pool) {
+            const norm = state.pinCards[i].latinNorm;
+            if (!norm || seen.has(norm)) continue;
+            const grp = (state.cardsByLatinNorm[norm] || []).filter((idx) => pool.includes(idx));
+            if (grp.length >= 2) { seen.add(norm); multi.push(...grp); }
+          }
+          pool = multi.length > 0 ? multi : pool;
+        }
+
+        if (pinCardIdx !== null) {
+          const pos = pool.indexOf(pinCardIdx);
+          if (pos !== -1) pool.splice(pos, 1);
+          pool.unshift(pinCardIdx);
+        }
+
+        state.returnOrigin = null;
+        state.queue = pool;
+        state.qPos = 0;
+        updateTopCounters();
+      }
+
+      function updateTopCounters() {
+        let due = 0, mastered = 0;
+        for (const c of state.pinCards) {
+          const cs = getCS(c.cardId, c.defaultClinical);
+          if (isCardDue(cs)) due++;
+          if (cs.interval >= 7) mastered++;
+        }
+        document.getElementById('dueCountTop').textContent = String(due);
+        document.getElementById('masteredCountTop').textContent = String(mastered);
+        document.getElementById('badgeDueDesktop').textContent = String(state.queue.length);
+      }
+
+      // =======================================================================
+      // 8. NON-CLIPPING IMAGE ZOOM & INTERACTIVE PIN OVERLAYS
+      // =======================================================================
+      async function resolveImageUrl(card) {
+        if (card.dataUrl) return card.dataUrl;
+        if (state.imageUrlCache[card.file]) return state.imageUrlCache[card.file];
+        if (state.memoryBlobs[card.file]) {
+          const url = URL.createObjectURL(state.memoryBlobs[card.file]);
+          state.imageUrlCache[card.file] = url;
+          return url;
+        }
+        try {
+          const blob = await idbGet('images', card.file);
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            state.imageUrlCache[card.file] = url;
+            return url;
+          }
+        } catch (_) {}
+        return '';
+      }
+
+      function applyImageZoom(centerOnActive = false) {
+        const img = document.getElementById('studyImage');
+        const btnReset = document.getElementById('btnZoomReset');
+        btnReset.textContent = `${state.zoomPct}%`;
+
+        if (state.zoomPct <= 100) {
+          img.style.width = 'auto';
+          img.style.maxHeight = '60vh';
+          img.style.maxWidth = '100%';
+        } else {
+          const baseW = state.baseImgWidth || img.clientWidth || 520;
+          img.style.maxHeight = 'none';
+          img.style.maxWidth = 'none';
+          img.style.width = `${Math.round(baseW * (state.zoomPct / 100))}px`;
+        }
+
+        if (centerOnActive && state.zoomPct > 100 && state.queue.length > 0) {
+          const card = state.pinCards[state.queue[state.qPos]];
+          const sc = document.getElementById('imageScrollContainer');
+          if (card && card.pos) {
+            setTimeout(() => {
+              const targetX = Math.max(0, sc.scrollWidth * card.pos.x - sc.clientWidth / 2);
+              const targetY = Math.max(0, sc.scrollHeight * card.pos.y - sc.clientHeight / 2);
+              sc.scrollTo({ left: targetX, top: targetY, behavior: 'smooth' });
+            }, 40);
+          }
+        }
+      }
+
+      function renderMasks(card) {
+        const layer = document.getElementById('masksLayer');
+        layer.innerHTML = '';
+        const maskOthers = document.getElementById('chkMaskOthers').checked;
+        const plateIndices = state.cardsByImgId[card.imgId] || [];
+        const numToIdx = {};
+        for (const idx of plateIndices) numToIdx[state.pinCards[idx].num] = idx;
+
+        let foundActiveBox = false;
+
+        for (const p of (card.allPins || [])) {
+          const cid = `${card.imgId}__p${p.num}`;
+          const pcs = state.save.cards[cid];
+          const pos = (pcs && pcs.pinHidden) ? null : ((pcs && pcs.customPos) ? pcs.customPos : p.pos);
+          if (!pos) continue;
+          const isTarget = p.num === card.num;
+          if (isTarget) foundActiveBox = true;
+
+          const box = document.createElement('button');
+          box.type = 'button';
+          const wPct = Math.max(2.6, Math.min(7.5, pos.bw * 100));
+          const hPct = Math.max(1.7, Math.min(4.8, pos.bh * 100));
+          const leftPct = Math.max(0, Math.min(100 - wPct, pos.x * 100 - wPct / 2));
+          const topPct = Math.max(0, Math.min(100 - hPct, pos.y * 100 - hPct / 2));
+
+          box.style.left = `${leftPct}%`;
+          box.style.top = `${topPct}%`;
+          box.style.width = `${wPct}%`;
+          box.style.height = `${hPct}%`;
+
+          if (isTarget) {
+            box.className = `pin-box ${state.revealed ? 'pin-revealed' : 'pin-active'}`;
+            const arrow = pos.side === 'right' ? '← ' : (pos.side === 'left' ? ' →' : '');
+            box.textContent = state.revealed
+              ? (pos.side === 'right' ? `← ${p.num}` : `${p.num}${arrow}`)
+              : (pos.side === 'right' ? '← ?' : `?${arrow}`);
+            box.title = `Aktif İğne #${p.num}`;
+          } else {
+            box.className = `pin-box ${maskOthers ? 'pin-passive-masked' : 'pin-passive-visible'}`;
+            box.textContent = String(p.num);
+            box.title = `Ok #${p.num} yapısına geç`;
+            const targetIdx = numToIdx[p.num];
+            if (targetIdx !== undefined) {
+              box.addEventListener('click', (e) => {
+                if (state.pinEditMode) return;
+                e.stopPropagation();
+                jumpToCardIndex(targetIdx);
+              });
+            }
+          }
+          layer.appendChild(box);
+        }
+
+        const hintEl = document.getElementById('pinLocateHint');
+        if (foundActiveBox) {
+          hintEl.textContent = `Aktif iğne sarı kutuda (Ok #${card.num}). Diğer pinlere tıklayıp direkt geçebilirsin.`;
+          hintEl.className = 'text-[11px] text-slate-400 mt-0.5 truncate';
+        } else {
+          hintEl.textContent = `Sayı Modu: Görsel üzerindeki ${card.num} numaralı oka/sayıya bak (İstersen "İğne Taşı" ile kutu koy).`;
+          hintEl.className = 'text-[11px] font-semibold text-amber-300 mt-0.5 truncate';
+        }
+      }
+
+      function renderPlateLegend(card) {
+        const plateIndices = state.cardsByImgId[card.imgId] || [];
+        document.getElementById('platePinCount').textContent = String(plateIndices.length);
+        const wrap = document.getElementById('plateLegendList');
+        const isTeach = (state.save.settings.studyInputMode === 'teach');
+
+        wrap.innerHTML = plateIndices.map((idx) => {
+          const pc = state.pinCards[idx];
+          const isCur = pc.cardId === card.cardId;
+          const showName = isTeach || state.revealed || !isCur;
+          const catObj = CAT_MAP[pc.category] || CAT_MAP.other;
+          return `
+            <button type="button" data-pl-idx="${idx}" class="pl-item flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${isCur ? 'border-amber-500/60 bg-amber-500/15 text-white font-bold' : 'border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-600'}">
+              <span class="truncate"><span class="font-mono-code text-amber-400 mr-1.5">#${pc.num}</span>${showName ? escapeHtml(pc.latin) : '??? (Aktif Soru)'}</span>
+              <span class="shrink-0 rounded px-1.5 py-0.5 text-[9px] ring-1 ${catObj.badge}">${escapeHtml(catObj.code)}</span>
+            </button>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('.pl-item').forEach((btn) => {
+          btn.addEventListener('click', () => jumpToCardIndex(parseInt(btn.dataset.plIdx, 10)));
+        });
+      }
+
+      // =======================================================================
+      // 9. 4-CHOICE QUIZ GENERATOR (SAME-CATEGORY SMART DISTRACTORS)
+      // =======================================================================
+      function buildQuizOptions(card) {
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const correctLatin = cs.customLatin || card.latin;
+        const correctNorm = normalizeLatin(correctLatin);
+
+        const sameCat = state.cardsByCategory[card.category] || [];
+        const distractors = [];
+        const seen = new Set([correctNorm]);
+
+        // Try up to 40 random draws from same anatomical category first
+        for (let tries = 0; tries < 40 && distractors.length < 3 && sameCat.length > 1; tries++) {
+          const cand = state.pinCards[sameCat[Math.floor(Math.random() * sameCat.length)]];
+          if (!cand || seen.has(cand.latinNorm) || !cand.latin) continue;
+          seen.add(cand.latinNorm);
+          distractors.push(cand.latin);
+        }
+        // Fallback across whole deck if category has <4 unique items
+        for (let tries = 0; tries < 40 && distractors.length < 3; tries++) {
+          const cand = state.pinCards[Math.floor(Math.random() * state.pinCards.length)];
+          if (!cand || seen.has(cand.latinNorm) || !cand.latin) continue;
+          seen.add(cand.latinNorm);
+          distractors.push(cand.latin);
+        }
+
+        const options = shuffleArray([
+          { text: correctLatin, correct: true },
+          ...distractors.map((t) => ({ text: t, correct: false })),
+        ]);
+
+        const wrap = document.getElementById('quizOptionsWrap');
+        const letters = ['A', 'B', 'C', 'D'];
+        wrap.innerHTML = options.map((opt, i) => `
+          <button type="button" data-correct="${opt.correct ? '1' : '0'}" class="quiz-opt w-full flex items-center gap-2.5 rounded-xl border border-slate-700/90 bg-slate-950/90 hover:border-amber-500/60 hover:bg-slate-900 px-3 py-2.5 text-left text-xs sm:text-sm font-semibold text-slate-100">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-800 font-mono-code text-[11px] font-bold text-amber-300">${letters[i]}</span>
+            <span class="leading-snug">${escapeHtml(opt.text)}</span>
+          </button>
+        `).join('');
+
+        wrap.querySelectorAll('.quiz-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.quizAnswered) return;
+            state.quizAnswered = true;
+            const isRight = btn.dataset.correct === '1';
+            wrap.querySelectorAll('.quiz-opt').forEach((b) => {
+              b.disabled = true;
+              if (b.dataset.correct === '1') {
+                b.className = 'quiz-opt w-full flex items-center gap-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/20 px-3 py-2.5 text-left text-xs sm:text-sm font-bold text-emerald-100';
+              } else if (b === btn && !isRight) {
+                b.className = 'quiz-opt w-full flex items-center gap-2.5 rounded-xl border-2 border-rose-500 bg-rose-500/20 px-3 py-2.5 text-left text-xs sm:text-sm font-semibold text-rose-200';
+              } else {
+                b.className = 'quiz-opt w-full flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2.5 text-left text-xs sm:text-sm text-slate-500 opacity-60';
+              }
+            });
+            revealAnswer(false);
+          });
+        });
+      }
+
+      // =======================================================================
+      // 10. STUDY RENDERER
+      // =======================================================================
+      function syncStudyModeButtons() {
+        const mode = state.save.settings.studyInputMode || 'teach';
+        const map = [
+          ['btnModeTeach', 'teach', 'bg-emerald-500 text-slate-950'],
+          ['btnModeQuiz', 'quiz', 'bg-sky-500 text-slate-950'],
+          ['btnModeTyping', 'typing', 'bg-amber-500 text-slate-950'],
+        ];
+        for (const [id, key, activeCls] of map) {
+          const btn = document.getElementById(id);
+          btn.className = mode === key
+            ? `rounded-lg py-1.5 text-center font-extrabold transition ${activeCls}`
+            : 'rounded-lg py-1.5 text-center font-semibold text-slate-400 hover:text-white transition';
+        }
+      }
+
+      async function renderStudy() {
+        updateTopCounters();
+        syncStudyModeButtons();
+
+        const emptyBox = document.getElementById('studyEmptyBox');
+        const mainGrid = document.getElementById('studyMainGrid');
+        if (!state.queue.length || state.qPos >= state.queue.length) {
+          emptyBox.classList.remove('hidden');
+          mainGrid.classList.add('hidden');
+          document.getElementById('queuePositionText').textContent = '0 / 0';
+          return;
+        }
+        emptyBox.classList.add('hidden');
+        mainGrid.classList.remove('hidden');
+
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const catObj = CAT_MAP[card.category] || CAT_MAP.other;
+        const mode = state.save.settings.studyInputMode || 'teach';
+
+        state.hintLevel = 0;
+        state.revealed = false;
+        state.quizAnswered = false;
+        state.zoomPct = 100;
+
+        // Badges & progress
+        document.getElementById('stageBadge').textContent = card.subregionLabel || card.chapterLabel;
+        const catBadge = document.getElementById('categoryBadge');
+        catBadge.textContent = catObj.label;
+        catBadge.className = `rounded-full px-2.5 py-0.5 font-semibold ring-1 ${catObj.badge}`;
+
+        const srsBadge = document.getElementById('cardSrsStateBadge');
+        if (cs.rep === 0) {
+          srsBadge.textContent = 'Yeni';
+          srsBadge.className = 'rounded-full bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30 px-2 py-0.5 font-semibold';
+        } else if (isCardDue(cs)) {
+          srsBadge.textContent = 'Tekrar Zamanı';
+          srsBadge.className = 'rounded-full bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40 px-2 py-0.5 font-semibold';
+        } else {
+          srsBadge.textContent = `Pekişiyor (${cs.interval}g)`;
+          srsBadge.className = 'rounded-full bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30 px-2 py-0.5 font-semibold';
+        }
+
+        document.getElementById('leechBadge').classList.toggle('hidden', (cs.lapses || 0) < 3);
+        document.getElementById('queuePositionText').textContent = `${state.qPos + 1} / ${state.queue.length}`;
+        document.getElementById('sessionProgressBar').style.width = `${Math.max(1, Math.round(((state.qPos + 1) / state.queue.length) * 100))}%`;
+
+        const rVal = getRetrievability(cs);
+        document.getElementById('cardRetrievabilityBadge').textContent = rVal !== null ? `R: %${rVal}` : 'Yeni Kart';
+        document.getElementById('streakPill').textContent = state.save.daily.streak > 0 ? `Seri: ${state.save.daily.streak}` : `Bugün: ${state.save.daily.count} kart`;
+
+        // Image header & fav
+        const hasPinPos = Boolean(!(cs && cs.pinHidden) && ((cs && cs.customPos) || card.pos));
+        const remBtn = document.getElementById('btnPinRemove');
+        if (hasPinPos) {
+          remBtn.textContent = 'İğne Kaldır';
+          remBtn.className = 'rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition';
+        } else if (cs && cs.pinHidden && card.pos) {
+          remBtn.textContent = 'İğneyi Geri Al';
+          remBtn.className = 'rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 transition';
+        } else {
+          remBtn.textContent = 'İğne Yok';
+          remBtn.className = 'rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-500 opacity-60';
+        }
+        document.getElementById('pinNumberBadge').textContent = hasPinPos ? `Ok #${card.num}` : `Sayı #${card.num}`;
+        document.getElementById('incompleteCardBanner').classList.toggle('hidden', hasPinPos);
+        document.getElementById('currentImageTitle').textContent = card.imgTitle;
+        const favBtn = document.getElementById('btnStudyFav');
+        favBtn.textContent = cs.fav ? '★' : '☆';
+        favBtn.className = cs.fav
+          ? 'rounded-lg border border-amber-500/50 bg-amber-500/20 px-2 py-1 text-xs font-bold text-amber-300'
+          : 'rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700';
+
+        // Load image & measure base width cleanly
+        const url = await resolveImageUrl(card);
+        const imgEl = document.getElementById('studyImage');
+        imgEl.onload = () => {
+          state.baseImgWidth = imgEl.clientWidth || imgEl.naturalWidth || 520;
+        };
+        imgEl.src = url;
+        applyImageZoom(false);
+
+        // Return-to-Original Banner visibility
+        const retBanner = document.getElementById('returnOriginBanner');
+        if (state.returnOrigin) {
+          retBanner.classList.remove('hidden');
+          document.getElementById('returnOriginText').textContent = `İlişkili/Diğer görünümde geziyorsun • Orijinal: ${state.returnOrigin.label}`;
+        } else {
+          retBanner.classList.add('hidden');
+        }
+
+        // 1) Cross-views (same exact structure on other cadaver / MRI / CT / X-Ray plates)
+        const peers = (state.cardsByLatinNorm[card.latinNorm] || []).filter((idx) => state.pinCards[idx].cardId !== card.cardId);
+        // Sort MRI / CT / X-Ray / Section plates first so radiology views stand out!
+        const isRadTitle = (t) => /\b(mri|ct|x-ray|radiograph|scan|section|coronal|horizontal|sagittal)\b/i.test(t || '');
+        peers.sort((a, b) => (isRadTitle(state.pinCards[b].imgTitle) ? 1 : 0) - (isRadTitle(state.pinCards[a].imgTitle) ? 1 : 0));
+
+        // 2) Related structures (companion arteries, veins, nerves, muscles, bones sharing anatomical root!)
+        const related = [];
+        const seenRelLatin = new Set([card.latinNorm]);
+        const ROOT_STOP_LOCAL = new Set(['musculus','musculi','arteria','arteriae','vena','venae','nervus','nervi','ligamentum','ligamenta','processus','foramen','foramina','fossa','sulcus','canalis','ramus','rami','pars','caput','corpus','collum','basis','apex','margo','facies','lamina','arcus','crista','spina','linea','tuberculum','condylus','epicondylus','glandula','sinus','plexus','ganglion','tendo','tendines','fascia','articulatio','capsula','membrana','cartilago','os','ossa','ossis','dexter','dextra','dextrum','sinister','sinistra','sinistrum','anterior','posterior','superior','inferior','medialis','lateralis','internus','interna','internum','externus','externa','externum','major','majus','minor','minus','longus','longa','brevis','profundus','profunda','superficialis','communis','proprius','propria','medius','media','et','cum']);
+        const stems = (card.latinNorm || '').split(' ').filter((w) => w.length >= 5 && !ROOT_STOP_LOCAL.has(w)).map((w) => w.slice(0, 6));
+        // Prioritize different categories first (e.g., if studying a muscle/bone, show its companion artery/vein/nerve!)
+        const candList = [];
+        for (const st of stems) {
+          for (const rIdx of (state.cardsByRoot[st] || [])) {
+            const rc = state.pinCards[rIdx];
+            if (!rc || seenRelLatin.has(rc.latinNorm)) continue;
+            seenRelLatin.add(rc.latinNorm);
+            candList.push(rIdx);
+          }
+        }
+        candList.sort((a, b) => {
+          const ca = state.pinCards[a], cb = state.pinCards[b];
+          const diffA = ca.category !== card.category ? 2 : 0;
+          const diffB = cb.category !== card.category ? 2 : 0;
+          const posA = ca.pos ? 1 : 0;
+          const posB = cb.pos ? 1 : 0;
+          return (diffB + posB) - (diffA + posA);
+        });
+        related.push(...candList.slice(0, 7));
+
+        const cvBar = document.getElementById('crossViewBar');
+        const cvRow = document.getElementById('crossViewRow');
+        const relRow = document.getElementById('relatedRow');
+        const cvChips = document.getElementById('crossViewChips');
+        const relChips = document.getElementById('relatedChips');
+
+        if (peers.length > 0 || related.length > 0) {
+          cvBar.classList.remove('hidden');
+          if (peers.length > 0) {
+            cvRow.classList.remove('hidden');
+            cvChips.innerHTML = peers.slice(0, 8).map((pIdx) => {
+              const pc = state.pinCards[pIdx];
+              const radTag = isRadTitle(pc.imgTitle) ? '<span class="ml-1 rounded bg-sky-400/25 px-1 text-[9px] font-bold text-sky-200">Rad/Kesit</span>' : '';
+              return `<button type="button" data-detour-idx="${pIdx}" class="detour-chip rounded-md border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/25 px-2 py-0.5 text-[11px] font-medium text-sky-200 transition">S.${pc.page} • #${pc.num}${radTag}</button>`;
+            }).join('');
+          } else {
+            cvRow.classList.add('hidden');
+          }
+
+          if (related.length > 0) {
+            relRow.classList.remove('hidden');
+            relChips.innerHTML = related.map((rIdx) => {
+              const rc = state.pinCards[rIdx];
+              const cObj = CAT_MAP[rc.category] || CAT_MAP.other;
+              return `<button type="button" data-detour-idx="${rIdx}" class="detour-chip rounded-md border border-slate-700 bg-slate-900 hover:border-emerald-400/60 px-2 py-0.5 text-[11px] font-medium text-slate-200 transition"><span class="font-mono-code font-bold text-amber-300 mr-1">${escapeHtml(cObj.code)}</span>${escapeHtml(rc.latin.slice(0, 32))}</button>`;
+            }).join('');
+          } else {
+            relRow.classList.add('hidden');
+          }
+
+          cvBar.querySelectorAll('.detour-chip').forEach((btn) => {
+            btn.addEventListener('click', () => openDetourCard(parseInt(btn.dataset.detourIdx, 10)));
+          });
+        } else {
+          cvBar.classList.add('hidden');
+        }
+
+        // Mode-specific panels
+        document.getElementById('typingPanel').classList.toggle('hidden', mode !== 'typing');
+        document.getElementById('quizPanel').classList.toggle('hidden', mode !== 'quiz');
+        document.getElementById('hintBtn').classList.toggle('hidden', mode === 'teach');
+        document.getElementById('teachBadge').classList.toggle('hidden', mode !== 'teach');
+
+        document.getElementById('answerInput').value = '';
+        document.getElementById('hintBtn').textContent = 'İpucu — 0/3';
+        document.getElementById('hintBox').classList.add('hidden');
+        document.getElementById('hint2Text').classList.add('hidden');
+        document.getElementById('hint3Text').classList.add('hidden');
+        document.getElementById('feedbackBox').classList.add('hidden');
+        document.getElementById('inpClinical').value = cs.clinical || '';
+        document.getElementById('inpEditLatin').value = cs.customLatin || card.latin;
+
+        [1, 2, 3, 4].forEach((r) => {
+          const sim = computeNextSRS(cs, r);
+          document.getElementById(`rateInt${r}`).textContent = fmtInterval(sim.nextMs, sim.interval);
+        });
+
+        if (mode === 'teach') {
+          revealAnswer(false);
+        } else {
+          document.getElementById('answerRevealBox').classList.add('hidden');
+          renderMasks(card);
+          renderPlateLegend(card);
+          if (mode === 'quiz') buildQuizOptions(card);
+          else setTimeout(() => document.getElementById('answerInput').focus(), 40);
+        }
+      }
+
+      function maskTargetInClue(clue, targetLatin) {
+        if (!clue) return '';
+        let out = clue;
+        const stop = new Set(['musculus', 'arteria', 'vena', 'nervus', 'ligamentum', 'processus', 'foramen', 'glandula', 'os', 'et', 'cum', 'pars', 'caput', 'ramus']);
+        for (const w of targetLatin.split(/[^A-Za-z]+/).filter((x) => x.length >= 4 && !stop.has(x.toLowerCase()))) {
+          out = out.replace(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*`, 'gi'), '___');
+        }
+        return out;
+      }
+
+      function showNextHint() {
+        if (!state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const target = cs.customLatin || card.latin;
+        const words = target.split(/\s+/).filter(Boolean);
+
+        state.hintLevel = Math.min(3, state.hintLevel + 1);
+        document.getElementById('hintBtn').textContent = `İpucu — ${state.hintLevel}/3`;
+        document.getElementById('hintBox').classList.remove('hidden');
+
+        // Step 1: High-yield TUS/Committee functional clue (masked) OR regional/class clue
+        const h1 = document.getElementById('hint1Text');
+        if (card.tusNote && state.save.settings.showTusNotes !== false) {
+          const maskedClue = maskTargetInClue(card.tusNote, target);
+          h1.innerHTML = `<strong class="text-amber-400">1. İpucu (${escapeHtml(card.tusTag || 'Klinik')}):</strong> ${escapeHtml(maskedClue)}`;
+        } else {
+          h1.innerHTML = `<strong class="text-amber-400">1. İpucu (Bölge &amp; Sınıf):</strong> ${escapeHtml(card.categoryLabel)} • ${escapeHtml(card.subregionLabel || card.chapterLabel)} (${words.length} kelime)`;
+        }
+
+        // Step 2: Structural class + English Rohen legend cue
+        if (state.hintLevel >= 2) {
+          const h2 = document.getElementById('hint2Text');
+          const enCue = (card.raw && card.raw.toLowerCase() !== target.toLowerCase()) ? ` • Rohen (EN): ${card.raw}` : '';
+          h2.innerHTML = `<strong class="text-sky-300">2. İpucu (Yapı):</strong> ${escapeHtml(card.categoryLabel)} • ${words.length} kelimelik Latince terim${escapeHtml(enCue)}`;
+          h2.classList.remove('hidden');
+        }
+
+        // Step 3: Exact first & last letter skeleton
+        if (state.hintLevel >= 3) {
+          const skeleton = words.map((w) => {
+            if (w.length <= 2) return w;
+            if (w.length <= 4) return w[0] + '_'.repeat(w.length - 1);
+            return w[0] + '_'.repeat(Math.min(7, w.length - 2)) + w[w.length - 1];
+          }).join('  ');
+          const h3 = document.getElementById('hint3Text');
+          h3.textContent = `3. İpucu (Harf Şablonu): ${skeleton}`;
+          h3.classList.remove('hidden');
+        }
+      }
+
+      function renderTusNoteBox(card) {
+        const show = state.save.settings.showTusNotes !== false;
+        const btn = document.getElementById('btnToggleTusNotes');
+        const box = document.getElementById('tusNoteBox');
+        const badge = document.getElementById('tusCommitteeBadge');
+        btn.textContent = show ? 'Açık (Gizle)' : 'Kapalı (Göster)';
+        btn.className = show
+          ? 'rounded-md border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition'
+          : 'rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-400 transition';
+
+        if (!show) {
+          box.classList.add('hidden');
+          badge.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+        if (card.tusNote) {
+          badge.textContent = card.tusTag || 'TUS / Komite';
+          badge.classList.remove('hidden');
+          box.textContent = card.tusNote;
+          box.className = 'rounded-xl border border-amber-500/25 bg-amber-500/5 p-2.5 text-xs leading-relaxed text-amber-100/95';
+        } else {
+          badge.classList.add('hidden');
+          box.textContent = 'Bu yapı için hazır TUS hap bilgisi henüz eklenmedi — kendi notunu aşağıya yazabilirsin.';
+          box.className = 'rounded-xl border border-slate-800 bg-slate-900/60 p-2 text-[11px] italic text-slate-400';
+        }
+      }
+
+      function revealAnswer(checkTyped) {
+        if (!state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const targetLatin = cs.customLatin || card.latin;
+        state.revealed = true;
+        renderMasks(card);
+        renderPlateLegend(card);
+
+        document.getElementById('revealLatin').textContent = targetLatin;
+        document.getElementById('revealClassInfo').textContent = `${card.categoryLabel} • ${card.chapterLabel}`;
+        document.getElementById('revealEnglish').textContent = card.raw || '—';
+        renderTusNoteBox(card);
+        document.getElementById('answerRevealBox').classList.remove('hidden');
+
+        const fbBox = document.getElementById('feedbackBox');
+        const fbHdr = document.getElementById('feedbackHeader');
+        const diffEl = document.getElementById('diffDisplay');
+        const typed = document.getElementById('answerInput').value.trim();
+
+        if (!checkTyped || !typed) { fbBox.classList.add('hidden'); return; }
+
+        const res = evaluateLatinAnswer(typed, targetLatin);
+        fbBox.classList.remove('hidden');
+        if (res.status === 'exact') {
+          fbBox.className = 'rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3 text-xs space-y-1.5';
+          fbHdr.innerHTML = `<span class="text-emerald-400">TAM DOĞRU (LATİNCE)</span><span class="font-mono-code text-emerald-300">%100</span>`;
+          diffEl.innerHTML = `<span class="text-emerald-300">${escapeHtml(res.tNorm)}</span>`;
+        } else if (res.status === 'typo') {
+          fbBox.className = 'rounded-xl border border-amber-500/40 bg-amber-950/40 p-3 text-xs space-y-1.5';
+          fbHdr.innerHTML = `<span class="text-amber-300">KÜÇÜK YAZIM FARKI</span><span class="font-mono-code text-amber-300">%${res.sim}</span>`;
+          diffEl.innerHTML = buildWordDiffHtml(res.uNorm, res.tNorm);
+        } else {
+          fbBox.className = 'rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs space-y-1.5';
+          fbHdr.innerHTML = `<span class="text-rose-400">YANLIŞ / EKSİK</span><span class="font-mono-code text-rose-300">%${res.sim}</span>`;
+          diffEl.innerHTML = buildWordDiffHtml(res.uNorm, res.tNorm);
+        }
+      }
+
+      function rateCurrentCard(rating) {
+        if (!state.queue.length || state.qPos >= state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const nxt = computeNextSRS(cs, rating);
+        cs.rep = nxt.rep; cs.interval = nxt.interval; cs.ef = nxt.ef; cs.lapses = nxt.lapses;
+        cs.lastTs = Date.now(); cs.dueTs = Date.now() + nxt.nextMs;
+
+        state.save.daily.count += 1;
+        if (rating >= 3) { state.save.daily.correct += 1; state.save.daily.streak = (state.save.daily.streak || 0) + 1; }
+        else state.save.daily.streak = 0;
+        persistSave();
+
+        if (rating === 1) state.queue.splice(Math.min(state.queue.length, state.qPos + 3), 0, state.queue[state.qPos]);
+        state.qPos += 1;
+        renderStudy();
+      }
+
+      function openDetourCard(idx) {
+        if (idx < 0 || idx >= state.pinCards.length) return;
+        // Preserve original queue & exact spot on the first detour so user can always snap right back!
+        if (!state.returnOrigin && state.queue.length > 0 && state.qPos < state.queue.length) {
+          const origCard = state.pinCards[state.queue[state.qPos]];
+          state.returnOrigin = {
+            queue: state.queue.slice(),
+            qPos: state.qPos,
+            label: `Sayfa ${origCard.page} • #${origCard.num} (${origCard.latin})`,
+          };
+        }
+        state.queue = [idx];
+        state.qPos = 0;
+        switchView('study');
+        renderStudy();
+      }
+
+      function returnToOriginCard() {
+        if (!state.returnOrigin) return;
+        state.queue = state.returnOrigin.queue;
+        state.qPos = state.returnOrigin.qPos;
+        state.returnOrigin = null;
+        renderStudy();
+        toast('Orijinal kartına ve sırasına geri dönüldü.');
+      }
+
+      function jumpToCardIndex(idx) {
+        if (idx < 0 || idx >= state.pinCards.length) return;
+        state.returnOrigin = null;
+        const pos = state.queue.indexOf(idx);
+        if (pos !== -1) state.queue.splice(pos, 1);
+        state.queue.unshift(idx);
+        state.qPos = 0;
+        switchView('study');
+        renderStudy();
+      }
+
+      // =======================================================================
+      // 11. VISUAL EXPLORE VIEW (CHAPTERS & CLASSES HUB)
+      // =======================================================================
+      function renderExplore() {
+        const catTotal = {}, catStudied = {};
+        const chTotal = {}, chStudied = {}, chImgs = {};
+        for (const im of Object.values(state.imagesById)) {
+          chImgs[im.chapter] = (chImgs[im.chapter] || 0) + 1;
+        }
+        for (const c of state.pinCards) {
+          const cs = getCS(c.cardId, c.defaultClinical);
+          catTotal[c.category] = (catTotal[c.category] || 0) + 1;
+          chTotal[c.chapter] = (chTotal[c.chapter] || 0) + 1;
+          if (cs.rep > 0) {
+            catStudied[c.category] = (catStudied[c.category] || 0) + 1;
+            chStudied[c.chapter] = (chStudied[c.chapter] || 0) + 1;
+          }
+        }
+
+        // Category visual cards
+        const catGrid = document.getElementById('exploreCategoryGrid');
+        catGrid.innerHTML = CATEGORIES.map((cat) => {
+          const tot = catTotal[cat.id] || 0;
+          const st = catStudied[cat.id] || 0;
+          const pct = tot > 0 ? Math.round((st / tot) * 100) : 0;
+          return `
+            <button type="button" data-exp-cat="${cat.id}" class="exp-cat-card glass-card rounded-2xl p-3.5 text-left hover:border-amber-500/60 transition flex flex-col justify-between gap-2.5 ${tot === 0 ? 'opacity-40 pointer-events-none' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg px-2 py-0.5 font-mono-code text-xs font-extrabold ring-1 ${cat.badge}">${escapeHtml(cat.code)}</span>
+                <span class="font-mono-code text-xs font-bold text-slate-300">${tot} kart</span>
+              </div>
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-white">${escapeHtml(cat.label)}</div>
+                <div class="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${pct}%; background:${cat.chartColor}"></div>
+                </div>
+                <div class="mt-1 text-[10px] text-slate-400">${st} çalışıldı (%${pct})</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        catGrid.querySelectorAll('.exp-cat-card').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const catId = btn.dataset.expCat;
+            state.save.settings.chapter = 'all';
+            state.save.settings.image = 'all';
+            state.save.settings.category = catId;
+            state.save.settings.selectedChapters = CHAPTERS.map((c) => c.id);
+            document.getElementById('chapterFilter').value = 'all';
+            document.getElementById('categoryFilter').value = catId;
+            populateImageFilter();
+            persistSave();
+            rebuildQueue();
+            switchView('study');
+            renderStudy();
+            toast(`${CAT_MAP[catId].label} sınıfından ${state.queue.length} kart açıldı.`);
+          });
+        });
+
+        // Compute sub-region counts
+        const subTotal = {};
+        for (const c of state.pinCards) subTotal[c.subregion] = (subTotal[c.subregion] || 0) + 1;
+
+        // Rohen 8 Regional Chapters with nested 21 clickable Sub-Regions
+        const selSet = new Set(state.save.settings.selectedChapters || REGIONS.map((c) => c.id));
+        const chGrid = document.getElementById('exploreChapterGrid');
+        chGrid.innerHTML = REGIONS.map((ch) => {
+          const tot = chTotal[ch.id] || 0;
+          const st = chStudied[ch.id] || 0;
+          const imgs = chImgs[ch.id] || 0;
+          const pct = tot > 0 ? Math.round((st / tot) * 100) : 0;
+          const subPills = ch.subs.map((s) => {
+            const sc = subTotal[s.id] || 0;
+            return `<button type="button" data-open-sub="${s.id}" data-parent-ch="${ch.id}" ${sc === 0 ? 'disabled' : ''} class="exp-open-sub rounded-lg border border-slate-700/80 bg-slate-950/80 hover:border-amber-500/60 hover:text-amber-200 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition ${sc === 0 ? 'opacity-35' : ''}">${escapeHtml(s.label)} <span class="font-mono-code text-slate-500">(${sc})</span></button>`;
+          }).join('');
+
+          return `
+            <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 ${tot === 0 ? 'opacity-40' : 'hover:border-amber-500/45'} transition">
+              <div class="flex items-start justify-between gap-2">
+                <label class="flex items-center gap-2 cursor-pointer min-w-0">
+                  <input type="checkbox" value="${ch.id}" class="exp-ch-cb h-4 w-4 accent-amber-500 shrink-0" ${selSet.has(ch.id) && tot > 0 ? 'checked' : ''} ${tot === 0 ? 'disabled' : ''} />
+                  <span class="text-sm font-extrabold text-white truncate">${escapeHtml(ch.label)}</span>
+                </label>
+                <span class="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 font-mono-code text-[10px] text-amber-300">${ch.sub}</span>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>${imgs} kadavra fotoğrafı • <strong class="text-slate-200">${tot} pin kartı</strong></span>
+                  <span class="font-mono-code text-emerald-400">%${pct}</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-amber-500" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">${subPills}</div>
+              <div class="flex items-center gap-2 pt-1 border-t border-slate-800/70">
+                <button type="button" data-open-ch="${ch.id}" ${tot === 0 ? 'disabled' : ''} class="exp-open-ch flex-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 py-1.5 text-xs font-bold text-amber-300 transition">Tüm Bölgeyi Çalış</button>
+                <button type="button" data-browse-ch="${ch.id}" ${tot === 0 ? 'disabled' : ''} class="exp-browse-ch flex-1 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 py-1.5 text-xs font-semibold text-slate-200 transition">Görselleri Gör</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        chGrid.querySelectorAll('.exp-open-ch').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cid = btn.dataset.openCh;
+            state.save.settings.chapter = cid;
+            state.save.settings.subregion = 'all';
+            state.save.settings.category = 'all';
+            state.save.settings.image = 'all';
+            document.getElementById('chapterFilter').value = cid;
+            document.getElementById('categoryFilter').value = 'all';
+            populateImageFilter(); persistSave(); rebuildQueue(); switchView('study'); renderStudy();
+          });
+        });
+
+        chGrid.querySelectorAll('.exp-open-sub').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.openSub;
+            const cid = btn.dataset.parentCh;
+            state.save.settings.chapter = cid;
+            state.save.settings.subregion = sid;
+            state.save.settings.category = 'all';
+            state.save.settings.image = 'all';
+            document.getElementById('chapterFilter').value = cid;
+            document.getElementById('categoryFilter').value = 'all';
+            populateImageFilter(); persistSave(); rebuildQueue(); switchView('study'); renderStudy();
+            toast(`Alt bölüm ${sid} (${state.queue.length} kart) açıldı.`);
+          });
+        });
+
+        chGrid.querySelectorAll('.exp-browse-ch').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cid = btn.dataset.browseCh;
+            document.getElementById('browseChapterFilter').value = cid;
+            state.browseMode = 'plates';
+            syncBrowseModeButtons();
+            switchView('browse');
+          });
+        });
+
+        // Render Incomplete / Supplementary Pages Guide (Exact Topics & Pages)
+        const incWrap = document.getElementById('incompleteGuideWrap');
+        const incList = document.getElementById('incompleteGuideList');
+        const incPages = (state.dataset && state.dataset.incomplete_pages) ? state.dataset.incomplete_pages : [];
+        if (incPages.length > 0) {
+          incWrap.classList.remove('hidden');
+          incList.innerHTML = incPages.map((ip) => `
+            <button type="button" data-inc-img="${escapeHtml(ip.imgId)}" class="inc-page-btn flex flex-col gap-0.5 rounded-xl border border-slate-800 bg-slate-950/80 hover:border-amber-500/50 p-2.5 text-left transition">
+              <div class="flex items-center justify-between gap-2 text-[10px]">
+                <span class="font-mono-code font-bold text-amber-300">Sayfa ${ip.page}</span>
+                <span class="text-slate-500">${ip.count} kart</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(ip.title.replace(/^Sayfa \d+\s*•\s*/, ''))}</div>
+              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(ip.regionLabel)}</div>
+            </button>
+          `).join('');
+          incList.querySelectorAll('.inc-page-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const imgId = btn.dataset.incImg;
+              const idxs = state.cardsByImgId[imgId] || [];
+              if (!idxs.length) return;
+              state.queue = idxs.slice();
+              state.qPos = 0;
+              switchView('study');
+              renderStudy();
+            });
+          });
+        } else {
+          incWrap.classList.add('hidden');
+        }
+      }
+
+      // =======================================================================
+      // 12. BROWSE & SMART SEARCH (CARDS OR PLATES)
+      // =======================================================================
+      function syncBrowseModeButtons() {
+        const isCards = state.browseMode === 'cards';
+        document.getElementById('btnBrowseModeCards').className = isCards
+          ? 'rounded-md px-2.5 py-1 bg-amber-500 text-slate-950 font-bold'
+          : 'rounded-md px-2.5 py-1 text-slate-300 hover:text-white';
+        document.getElementById('btnBrowseModePlates').className = !isCards
+          ? 'rounded-md px-2.5 py-1 bg-amber-500 text-slate-950 font-bold'
+          : 'rounded-md px-2.5 py-1 text-slate-300 hover:text-white';
+      }
+
+      function renderBrowseCategoryChips() {
+        const chVal = document.getElementById('browseChapterFilter').value || 'all';
+        const counts = { all: 0 };
+        CATEGORIES.forEach((c) => { counts[c.id] = 0; });
+        for (const c of state.pinCards) {
+          if (chVal !== 'all' && String(c.chapter) !== chVal) continue;
+          counts.all += 1;
+          counts[c.category] = (counts[c.category] || 0) + 1;
+        }
+        const wrap = document.getElementById('browseCategoryChips');
+        const chips = [{ id: 'all', label: 'Tüm Yapılar', badge: 'bg-slate-800 text-slate-200 ring-slate-600' }, ...CATEGORIES];
+        wrap.innerHTML = chips.map((cat) => {
+          const active = state.browseCategory === cat.id;
+          const cls = active ? 'bg-amber-500 text-slate-950 ring-amber-400 font-extrabold' : `${cat.badge} hover:brightness-125 font-semibold`;
+          return `<button type="button" data-cat="${cat.id}" class="browse-cat-chip rounded-full px-3 py-1 text-[11px] ring-1 transition ${cls}">${escapeHtml(cat.label)} <span class="opacity-80">(${counts[cat.id] || 0})</span></button>`;
+        }).join('');
+        wrap.querySelectorAll('.browse-cat-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.browseCategory = btn.dataset.cat;
+            state.browseLimit = 48;
+            renderBrowseCategoryChips();
+            renderBrowse();
+          });
+        });
+      }
+
+      function getFilteredBrowseIndices() {
+        const rawQ = document.getElementById('browseSearch').value.trim();
+        const qPlain = normalizePlain(rawQ);
+        const qLatin = normalizeLatin(rawQ);
+        const chVal = document.getElementById('browseChapterFilter').value;
+        const stVal = document.getElementById('browseStatusFilter').value;
+        const catVal = state.browseCategory;
+
+        let extraTerms = [];
+        if (qPlain) {
+          for (const [trKey, latArr] of Object.entries(TR_SYNONYMS)) {
+            if (qPlain === trKey || (qPlain.length >= 3 && trKey.startsWith(qPlain))) extraTerms.push(...latArr);
+          }
+        }
+
+        const matched = [];
+        for (let i = 0; i < state.pinCards.length; i++) {
+          const c = state.pinCards[i];
+          if (chVal !== 'all' && String(c.chapter) !== chVal) continue;
+          if (catVal !== 'all' && c.category !== catVal) continue;
+          const cs = getCS(c.cardId, c.defaultClinical);
+          if (stVal === 'due' && !isCardDue(cs)) continue;
+          if (stVal === 'leech' && (cs.lapses || 0) < 3) continue;
+          if (stVal === 'fav' && !cs.fav) continue;
+          if (stVal === 'tus' && !c.tusNote) continue;
+          if (stVal === 'noted' && !cs.clinical) continue;
+          if (stVal === 'learned' && cs.rep === 0) continue;
+          if (stVal === 'new' && cs.rep > 0) continue;
+
+          if (qPlain) {
+            const customNorm = cs.customLatin ? normalizePlain(cs.customLatin) : '';
+            const clinNorm = cs.clinical ? normalizePlain(cs.clinical) : '';
+            const hitDirect = c.searchBlob.includes(qPlain) || (qLatin && c.latinNorm.includes(qLatin)) || customNorm.includes(qPlain) || clinNorm.includes(qPlain);
+            const hitSyn = extraTerms.length > 0 && extraTerms.some((t) => c.latinNorm.includes(t) || c.searchBlob.includes(t));
+            if (!hitDirect && !hitSyn) continue;
+          }
+          matched.push(i);
+        }
+        return matched;
+      }
+
+      function renderBrowse() {
+        const matched = getFilteredBrowseIndices();
+        const grid = document.getElementById('browseGrid');
+        grid.innerHTML = '';
+        const frag = document.createDocumentFragment();
+
+        if (state.browseMode === 'plates') {
+          // Group matched cards by plate/image
+          const plateMap = new Map();
+          for (const idx of matched) {
+            const c = state.pinCards[idx];
+            if (!plateMap.has(c.imgId)) plateMap.set(c.imgId, { img: state.imagesById[c.imgId], indices: [] });
+            plateMap.get(c.imgId).indices.push(idx);
+          }
+          const plates = [...plateMap.values()].sort((a, b) => a.img.page - b.img.page);
+          document.getElementById('browseCount').textContent = `${plates.length} görsel (${matched.length} kart)`;
+          const visible = plates.slice(0, state.browseLimit);
+
+          for (const pl of visible) {
+            const sampleTerms = pl.indices.slice(0, 4).map((i) => state.pinCards[i].latin).join(' • ');
+            const d = document.createElement('div');
+            d.className = 'glass-card rounded-2xl p-3.5 hover:border-amber-500/60 cursor-pointer transition flex flex-col justify-between gap-2';
+            d.innerHTML = `
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono-code font-bold text-amber-300">Sayfa ${pl.img.page}</span>
+                <span class="font-mono-code text-slate-400">${pl.indices.length} yapı</span>
+              </div>
+              <div class="text-sm font-bold text-white leading-snug">${escapeHtml(pl.img.title)}</div>
+              <div class="text-[11px] text-slate-400 line-clamp-2">${escapeHtml(sampleTerms)}</div>
+              <div class="pt-1.5 border-t border-slate-800/70 flex items-center justify-between text-[10px] text-slate-500">
+                <span>${escapeHtml(pl.img.chapterLabel)}</span>
+                <span class="text-amber-400 font-bold">Levhayı Aç →</span>
+              </div>
+            `;
+            d.addEventListener('click', () => {
+              state.queue = pl.indices.slice();
+              state.qPos = 0;
+              switchView('study');
+              renderStudy();
+              toast(`Sayfa ${pl.img.page} (${pl.indices.length} yapı) açıldı.`);
+            });
+            frag.appendChild(d);
+          }
+          grid.appendChild(frag);
+          document.getElementById('browseMoreWrap').classList.toggle('hidden', plates.length <= state.browseLimit);
+          return;
+        }
+
+        // Default: Cards Mode
+        document.getElementById('browseCount').textContent = `${matched.length} kart`;
+        const visible = matched.slice(0, state.browseLimit);
+
+        for (const idx of visible) {
+          const c = state.pinCards[idx];
+          const cs = getCS(c.cardId, c.defaultClinical);
+          const catObj = CAT_MAP[c.category] || CAT_MAP.other;
+          const d = document.createElement('div');
+          d.className = 'glass-card rounded-xl hover:border-amber-500/60 p-3 flex flex-col gap-1.5 cursor-pointer transition';
+          d.innerHTML = `
+            <div class="flex items-center justify-between gap-1.5 text-[10px]">
+              <span class="rounded-full px-2 py-0.5 font-semibold ring-1 ${catObj.badge}">${escapeHtml(catObj.label)}</span>
+              <span class="font-mono-code text-slate-400">S.${c.page} • #${c.num} ${cs.fav ? '<span class="text-amber-400">★</span>' : ''}</span>
+            </div>
+            <div class="text-sm font-bold text-white leading-snug">${escapeHtml(cs.customLatin || c.latin)}</div>
+            ${c.raw && c.raw.toLowerCase() !== c.latin.toLowerCase() ? `<div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.raw)}</div>` : ''}
+            <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 pt-1 border-t border-slate-800/70">
+              <span class="truncate">${escapeHtml(c.chapterLabel)}</span>
+              <span class="shrink-0 font-mono-code ${cs.rep > 0 ? 'text-emerald-400' : 'text-slate-500'}">${cs.rep > 0 ? cs.interval + 'g' : 'Yeni'}</span>
+            </div>
+          `;
+          d.addEventListener('click', () => jumpToCardIndex(idx));
+          frag.appendChild(d);
+        }
+
+        if (visible.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'col-span-full glass-card rounded-xl p-8 text-center text-xs text-slate-400';
+          empty.textContent = 'Bu arama veya sınıf filtresine uyan yapı bulunamadı.';
+          frag.appendChild(empty);
+        }
+
+        grid.appendChild(frag);
+        const moreWrap = document.getElementById('browseMoreWrap');
+        moreWrap.classList.toggle('hidden', matched.length <= state.browseLimit);
+        if (matched.length > state.browseLimit) {
+          document.getElementById('btnBrowseMore').textContent = `Daha Fazla Göster (${visible.length} / ${matched.length})`;
+        }
+      }
+
+      // =======================================================================
+      // 13. ANALYTICS & MEMORY VIEW
+      // =======================================================================
+      function renderAnalytics() {
+        let studied = 0, due = 0, mastered = 0, leech = 0, rSum = 0, rCount = 0;
+        const chTotal = {}, chStudied = {}, catTotal = {}, catStudied = {};
+
+        for (const c of state.pinCards) {
+          const cs = getCS(c.cardId, c.defaultClinical);
+          chTotal[c.chapter] = (chTotal[c.chapter] || 0) + 1;
+          catTotal[c.category] = (catTotal[c.category] || 0) + 1;
+          if (cs.rep > 0 || cs.lapses > 0) {
+            studied++;
+            chStudied[c.chapter] = (chStudied[c.chapter] || 0) + 1;
+            catStudied[c.category] = (catStudied[c.category] || 0) + 1;
+          }
+          if (isCardDue(cs)) due++;
+          if (cs.interval >= 7) mastered++;
+          if ((cs.lapses || 0) >= 3) leech++;
+          const r = getRetrievability(cs);
+          if (r !== null) { rSum += r; rCount++; }
+        }
+
+        document.getElementById('kpiTotal').textContent = String(state.pinCards.length);
+        document.getElementById('kpiStudiedSub').textContent = `${studied} çalışıldı`;
+        document.getElementById('kpiDue').textContent = String(due);
+        document.getElementById('kpiTodaySub').textContent = `Bugün: ${state.save.daily.count} tekrar`;
+        document.getElementById('kpiAvgR').textContent = rCount > 0 ? `%${Math.round(rSum / rCount)}` : '—';
+        document.getElementById('kpiMasteredSub').textContent = `${mastered} pekişmiş (≥7g)`;
+        document.getElementById('kpiLeech').textContent = String(leech);
+        const acc = state.save.daily.count > 0 ? Math.round((state.save.daily.correct / state.save.daily.count) * 100) : null;
+        document.getElementById('kpiAccuracySub').textContent = acc !== null ? `Doğruluk: %${acc}` : 'Doğruluk: —';
+
+        if (typeof Chart !== 'undefined') {
+          const ctx = document.getElementById('memoryChart').getContext('2d');
+          if (state.chart) state.chart.destroy();
+          state.chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: CATEGORIES.map((c) => c.label.split(' ')[0]),
+              datasets: [
+                {
+                  label: 'Toplam Kart',
+                  data: CATEGORIES.map((c) => catTotal[c.id] || 0),
+                  backgroundColor: CATEGORIES.map((c) => c.chartColor + '50'),
+                  borderColor: CATEGORIES.map((c) => c.chartColor),
+                  borderWidth: 1.5,
+                  borderRadius: 6,
+                },
+                {
+                  label: 'Çalışılan',
+                  data: CATEGORIES.map((c) => catStudied[c.id] || 0),
+                  backgroundColor: '#f59e0b',
+                  borderRadius: 6,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+              scales: {
+                x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
+                y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
+              },
+            },
+          });
+        }
+
+        const listEl = document.getElementById('chapterProgressList');
+        listEl.innerHTML = CHAPTERS.filter((ch) => chTotal[ch.id] > 0).map((ch) => {
+          const tot = chTotal[ch.id] || 0, st = chStudied[ch.id] || 0;
+          const pct = tot > 0 ? Math.round((st / tot) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-slate-200 truncate">${escapeHtml(ch.label)}</span>
+                <span class="font-mono-code text-slate-400 shrink-0">${st} / ${tot} (%${pct})</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-amber-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        renderMemoryTable();
+      }
+
+      function renderMemoryTable() {
+        const q = normalizePlain(document.getElementById('memorySearch').value);
+        const stFlt = document.getElementById('memoryStatusFilter').value;
+        const tbody = document.getElementById('memoryTableBody');
+        const rows = [];
+
+        for (let i = 0; i < state.pinCards.length && rows.length < 100; i++) {
+          const c = state.pinCards[i];
+          const cs = getCS(c.cardId, c.defaultClinical);
+          if (stFlt === 'studied' && cs.rep === 0 && (cs.lapses || 0) === 0) continue;
+          if (stFlt === 'due' && !isCardDue(cs)) continue;
+          if (stFlt === 'leech' && (cs.lapses || 0) < 3) continue;
+          if (q && !c.searchBlob.includes(q)) continue;
+          const rVal = getRetrievability(cs);
+          const catObj = CAT_MAP[c.category] || CAT_MAP.other;
+          rows.push(`
+            <tr class="hover:bg-slate-800/40">
+              <td class="px-3 py-2 font-semibold text-white">${escapeHtml(cs.customLatin || c.latin)}</td>
+              <td class="px-3 py-2"><span class="rounded-full px-2 py-0.5 text-[10px] ring-1 ${catObj.badge}">${escapeHtml(catObj.label)}</span></td>
+              <td class="px-3 py-2 font-mono-code text-slate-400">S.${c.page} #${c.num}</td>
+              <td class="px-3 py-2 text-slate-300">${cs.rep === 0 ? 'Yeni' : isCardDue(cs) ? 'Vadesi Geldi' : 'Pekişiyor'}</td>
+              <td class="px-3 py-2 font-mono-code text-slate-300">${cs.interval ? cs.interval + 'g' : '—'}</td>
+              <td class="px-3 py-2 font-mono-code text-emerald-400">${rVal !== null ? '%' + rVal : '—'}</td>
+              <td class="px-3 py-2 text-right"><button type="button" data-mem-idx="${i}" class="mem-jump rounded-md bg-amber-500/15 border border-amber-500/40 px-2 py-0.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/30">Çalış</button></td>
+            </tr>
+          `);
+        }
+
+        tbody.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">Bu filtrede kart bulunamadı.</td></tr>`;
+        tbody.querySelectorAll('.mem-jump').forEach((btn) => {
+          btn.addEventListener('click', () => jumpToCardIndex(parseInt(btn.dataset.memIdx, 10)));
+        });
+      }
+
+      // =======================================================================
+      // 14. ZIP IMPORTER & VIEW ROUTING
+      // =======================================================================
+      function setProgress(show, txt = '', pct = 0) {
+        document.getElementById('progressWrap').classList.toggle('hidden', !show);
+        if (show) {
+          document.getElementById('progressText').textContent = txt;
+          document.getElementById('progressPct').textContent = `${Math.round(pct)}%`;
+          document.getElementById('progressFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        }
+      }
+
+      async function importPackageZip(file) {
+        if (typeof JSZip === 'undefined') { toast('JSZip yüklenemedi.', 'err'); return; }
+        document.getElementById('packModal').classList.add('hidden');
+        try {
+          setProgress(true, 'ZIP paketi açılıyor...', 5);
+          const zip = await JSZip.loadAsync(file);
+          const dbEntry = zip.file('veritabani.json');
+          if (!dbEntry) { setProgress(false); toast('ZIP içinde veritabani.json bulunamadı.', 'err'); return; }
+          const ds = JSON.parse(await dbEntry.async('string'));
+
+          // Clear old object URLs and load into fast in-memory blob store
+          Object.values(state.imageUrlCache).forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) {} });
+          state.imageUrlCache = {};
+          state.memoryBlobs = {};
+
+          let idbOk = true;
+          try {
+            await idbClearAll();
+            await idbPut('meta', 'dataset', ds);
+          } catch (_) {
+            idbOk = false;
+          }
+
+          const imgEntries = Object.values(zip.files).filter((f) => !f.dir && f.name.startsWith('resimler/'));
+          for (let i = 0; i < imgEntries.length; i++) {
+            const entry = imgEntries[i];
+            const fname = entry.name.replace(/^resimler\//, '');
+            const blob = await entry.async('blob');
+            state.memoryBlobs[fname] = blob;
+            if (idbOk) {
+              try { await idbPut('images', fname, blob); } catch (_) { idbOk = false; }
+            }
+            if (i % 25 === 0 || i === imgEntries.length - 1) {
+              setProgress(true, `Fotoğraflar yükleniyor (${i + 1}/${imgEntries.length})...`, 10 + ((i + 1) / imgEntries.length) * 90);
+            }
+          }
+
+          state.save.settings.chapter = 'all';
+          state.save.settings.subregion = 'all';
+          state.save.settings.category = 'all';
+          state.save.settings.image = 'all';
+          state.save.settings.pinType = 'pinned';
+          document.getElementById('pinTypeFilter').value = 'pinned';
+          state.save.settings.selectedChapters = REGIONS.map((c) => c.id);
+          persistSave();
+
+          flattenDataset(ds);
+          rebuildQueue();
+          renderStudy();
+          setProgress(false);
+          toast(idbOk
+            ? `Hazır! ${state.pinCards.length} kart çevrimdışı kaydedildi.`
+            : `Hazır! ${state.pinCards.length} kart belleğe yüklendi (oturum açıkken hızlı çalışır).`);
+        } catch (err) {
+          setProgress(false);
+          toast('Yükleme hatası: ' + (err && err.message ? err.message : String(err)), 'err');
+        }
+      }
+
+      function switchView(name) {
+        state.view = name;
+        ['study', 'explore', 'browse', 'analytics'].forEach((v) => {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+        });
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.view === name;
+          btn.className = active
+            ? 'nav-tab rounded-lg px-3 py-1.5 bg-amber-500 text-slate-950 font-bold text-center'
+            : 'nav-tab rounded-lg px-3 py-1.5 text-slate-300 hover:text-white text-center';
+        });
+        if (name === 'explore') renderExplore();
+        if (name === 'browse') { renderBrowseCategoryChips(); renderBrowse(); }
+        if (name === 'analytics') renderAnalytics();
+      }
+
+      // =======================================================================
+      // 15. EVENT WIRING
+      // =======================================================================
+      document.querySelectorAll('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+      document.getElementById('toggleDrawerBtn').addEventListener('click', () => document.getElementById('optionsDrawer').classList.toggle('hidden'));
+
+      const packModal = document.getElementById('packModal');
+      document.getElementById('openPackModalBtn').addEventListener('click', () => packModal.classList.remove('hidden'));
+      document.getElementById('demoLoadZipBtn').addEventListener('click', () => packModal.classList.remove('hidden'));
+      document.getElementById('closePackModalBtn').addEventListener('click', () => packModal.classList.add('hidden'));
+
+      const dropZone = document.getElementById('zipDropZone');
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('bg-emerald-500/20'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('bg-emerald-500/20'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('bg-emerald-500/20');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) importPackageZip(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById('inpPackZip').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) importPackageZip(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnExportSave').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.save, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rohen_pro_anki_save_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        toast('Save dosyası (.json) indirildi.');
+      });
+
+      document.getElementById('inpImportSave').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const data = JSON.parse(await f.text());
+          if (data.cards) state.save.cards = { ...state.save.cards, ...data.cards };
+          if (data.daily) state.save.daily = data.daily;
+          if (data.settings) state.save.settings = { ...state.save.settings, ...data.settings };
+          persistSave();
+          packModal.classList.add('hidden');
+          rebuildQueue();
+          renderStudy();
+          toast('Save dosyası geri yüklendi.');
+        } catch (err) { toast('Save okunamadı: ' + err.message, 'err'); }
+        e.target.value = '';
+      });
+
+      document.getElementById('btnConfirmResetProgress').addEventListener('click', () => {
+        state.save.cards = {};
+        state.save.daily = { date: new Date().toISOString().slice(0, 10), count: 0, correct: 0, streak: 0 };
+        persistSave();
+        packModal.classList.add('hidden');
+        rebuildQueue();
+        renderStudy();
+        toast('SRS ilerlemesi sıfırlandı.');
+      });
+
+      document.getElementById('btnConfirmResetPack').addEventListener('click', async () => {
+        try { await idbClearAll(); } catch (_) {}
+        state.imageUrlCache = {};
+        packModal.classList.add('hidden');
+        flattenDataset(buildDemoDataset());
+        rebuildQueue();
+        renderStudy();
+        toast('Yüklü paket temizlendi.');
+      });
+
+      // Study Mode Switchers
+      function setStudyMode(mode) {
+        state.save.settings.studyInputMode = mode;
+        persistSave();
+        renderStudy();
+      }
+      document.getElementById('btnModeTeach').addEventListener('click', () => setStudyMode('teach'));
+      document.getElementById('btnModeQuiz').addEventListener('click', () => setStudyMode('quiz'));
+      document.getElementById('btnModeTyping').addEventListener('click', () => setStudyMode('typing'));
+
+      // Quick Occlusion Toggle & Interactive Pin Placement ("İğne Taşı")
+      function syncQuickOccludeBtn() {
+        const on = document.getElementById('chkMaskOthers').checked;
+        const b = document.getElementById('btnQuickOcclude');
+        b.textContent = on ? 'Maske: Açık' : 'Maske: Kapalı';
+        b.className = on
+          ? 'rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/25 transition'
+          : 'rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition';
+      }
+      document.getElementById('btnQuickOcclude').addEventListener('click', () => {
+        const chk = document.getElementById('chkMaskOthers');
+        chk.checked = !chk.checked;
+        state.save.settings.maskOthers = chk.checked;
+        persistSave();
+        syncQuickOccludeBtn();
+        if (state.queue.length > 0) renderMasks(state.pinCards[state.queue[state.qPos]]);
+      });
+
+      document.getElementById('btnPinEditMode').addEventListener('click', () => {
+        state.pinEditMode = !state.pinEditMode;
+        const b = document.getElementById('btnPinEditMode');
+        b.textContent = state.pinEditMode ? 'İğneyi Konumla (Tıkla)' : 'İğne Taşı';
+        b.className = state.pinEditMode
+          ? 'rounded-lg border border-emerald-400 bg-emerald-500/25 px-2 py-1 text-[11px] font-extrabold text-emerald-200 animate-pulse'
+          : 'rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition';
+        document.getElementById('imageStage').style.cursor = state.pinEditMode ? 'crosshair' : 'default';
+        if (state.pinEditMode) toast('Fotoğraf üzerinde iğneyi koymak istediğin noktaya tıkla.');
+      });
+
+      document.getElementById('imageStage').addEventListener('click', (e) => {
+        if (!state.pinEditMode || !state.queue.length) return;
+        const rect = document.getElementById('studyImage').getBoundingClientRect();
+        const x = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / rect.width));
+        const y = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / rect.height));
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        cs.pinHidden = false;
+        cs.customPos = { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)), bw: 0.048, bh: 0.036, side: x < 0.15 ? 'left' : (x > 0.85 ? 'right' : 'center') };
+        persistSave();
+        state.pinEditMode = false;
+        const b = document.getElementById('btnPinEditMode');
+        b.textContent = 'İğne Taşı';
+        b.className = 'rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition';
+        document.getElementById('imageStage').style.cursor = 'default';
+        renderStudy();
+        toast(`Ok #${card.num} yeni konumuna kaydedildi.`);
+      });
+
+      document.getElementById('btnPinRemove').addEventListener('click', () => {
+        if (!state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        const hasPin = Boolean(!cs.pinHidden && (cs.customPos || card.pos));
+        if (hasPin) {
+          delete cs.customPos;
+          cs.pinHidden = true;
+          persistSave();
+          renderStudy();
+          toast(`Ok #${card.num} iğnesi kaldırıldı.`);
+        } else if (cs.pinHidden && card.pos) {
+          cs.pinHidden = false;
+          persistSave();
+          renderStudy();
+          toast(`Ok #${card.num} iğnesi geri alındı.`);
+        }
+      });
+
+      // Zoom Controls (Non-clipping width-based zoom)
+      document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoomPct = Math.min(300, state.zoomPct + 50); applyImageZoom(true); });
+      document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoomPct = Math.max(100, state.zoomPct - 50); applyImageZoom(false); });
+      document.getElementById('btnZoomReset').addEventListener('click', () => { state.zoomPct = 100; applyImageZoom(false); });
+
+      // Plate Legend Toggle
+      document.getElementById('togglePlateLegendBtn').addEventListener('click', () => {
+        state.plateLegendOpen = !state.plateLegendOpen;
+        document.getElementById('plateLegendList').classList.toggle('hidden', !state.plateLegendOpen);
+        document.getElementById('plateLegendChevron').textContent = state.plateLegendOpen ? 'Gizle ▴' : 'Göster ▾';
+      });
+
+      // Filter Drawer Controls
+      document.getElementById('chapterFilter').addEventListener('change', (e) => {
+        state.save.settings.chapter = e.target.value; state.save.settings.subregion = 'all'; state.save.settings.image = 'all';
+        populateImageFilter(); persistSave(); rebuildQueue(); renderStudy();
+      });
+      document.getElementById('categoryFilter').addEventListener('change', (e) => {
+        state.save.settings.category = e.target.value; persistSave(); rebuildQueue(); renderStudy();
+      });
+      document.getElementById('imageFilter').addEventListener('change', (e) => {
+        state.save.settings.image = e.target.value; persistSave(); rebuildQueue(); renderStudy();
+      });
+      document.getElementById('queueMode').addEventListener('change', (e) => {
+        state.save.settings.queueMode = e.target.value; persistSave(); rebuildQueue(); renderStudy();
+      });
+      document.getElementById('chkMaskOthers').addEventListener('change', (e) => {
+        state.save.settings.maskOthers = e.target.checked; persistSave();
+        if (state.queue.length > 0) renderMasks(state.pinCards[state.queue[state.qPos]]);
+      });
+      document.getElementById('pinTypeFilter').addEventListener('change', (e) => {
+        state.save.settings.pinType = e.target.value; persistSave(); rebuildQueue(); renderStudy();
+      });
+
+      function resetAllFilters() {
+        state.save.settings.chapter = 'all'; state.save.settings.subregion = 'all'; state.save.settings.category = 'all';
+        state.save.settings.pinType = 'pinned';
+        document.getElementById('pinTypeFilter').value = 'pinned';
+        state.save.settings.image = 'all'; state.save.settings.queueMode = 'pedagogical';
+        state.save.settings.selectedChapters = CHAPTERS.map((c) => c.id);
+        document.getElementById('chapterFilter').value = 'all';
+        document.getElementById('categoryFilter').value = 'all';
+        document.getElementById('queueMode').value = 'pedagogical';
+        populateImageFilter(); persistSave(); rebuildQueue(); renderStudy();
+      }
+      document.getElementById('btnResetFiltersDrawer').addEventListener('click', resetAllFilters);
+      document.getElementById('btnResetFiltersStudy').addEventListener('click', resetAllFilters);
+      document.getElementById('btnGoExploreFromEmpty').addEventListener('click', () => switchView('explore'));
+      document.getElementById('btnStudyOnlyIncomplete').addEventListener('click', () => {
+        state.save.settings.chapter = 'all';
+        state.save.settings.subregion = 'all';
+        state.save.settings.category = 'all';
+        state.save.settings.image = 'all';
+        state.save.settings.pinType = 'number_only';
+        document.getElementById('pinTypeFilter').value = 'number_only';
+        persistSave();
+        rebuildQueue();
+        switchView('study');
+        renderStudy();
+        toast(`Tamamlanmamış / Ek Levhalar açıldı (${state.queue.length} kart).`);
+      });
+
+      // Explore Multi-Chapter Launchers
+      document.getElementById('expSelectAllBtn').addEventListener('click', () => document.querySelectorAll('.exp-ch-cb:not(:disabled)').forEach((cb) => { cb.checked = true; }));
+      document.getElementById('expClearAllBtn').addEventListener('click', () => document.querySelectorAll('.exp-ch-cb').forEach((cb) => { cb.checked = false; }));
+
+      function launchMultiChapters(mode) {
+        const picked = [...document.querySelectorAll('.exp-ch-cb:checked')].map((cb) => parseInt(cb.value, 10));
+        if (!picked.length) { toast('En az bir bölüm seçmelisin.', 'warn'); return; }
+        state.save.settings.chapter = 'all';
+        state.save.settings.category = 'all';
+        state.save.settings.pinType = 'pinned';
+        document.getElementById('pinTypeFilter').value = 'pinned';
+        state.save.settings.image = 'all';
+        state.save.settings.selectedChapters = picked;
+        state.save.settings.queueMode = mode;
+        document.getElementById('chapterFilter').value = 'all';
+        document.getElementById('categoryFilter').value = 'all';
+        document.getElementById('queueMode').value = mode;
+        populateImageFilter(); persistSave(); rebuildQueue(); switchView('study'); renderStudy();
+        toast(`${picked.length} bölümden ${state.queue.length} kart hazırlandı.`);
+      }
+      document.getElementById('expStartNormalBtn').addEventListener('click', () => launchMultiChapters('pedagogical'));
+      document.getElementById('expStartMixedBtn').addEventListener('click', () => launchMultiChapters('mixed_random'));
+
+      // Study Actions
+      document.getElementById('answerForm').addEventListener('submit', (e) => { e.preventDefault(); revealAnswer(true); });
+      document.getElementById('revealBtn').addEventListener('click', () => revealAnswer(false));
+      document.getElementById('hintBtn').addEventListener('click', showNextHint);
+      function jumpByImage(dir) {
+        if (!state.queue.length) return;
+        const n = state.queue.length;
+        const curImgId = state.pinCards[state.queue[state.qPos]].imgId;
+        for (let step = 1; step < n; step++) {
+          const candPos = (state.qPos + dir * step + n) % n;
+          if (state.pinCards[state.queue[candPos]].imgId !== curImgId) {
+            // When moving backward, land on the FIRST pin of that previous photo
+            let targetPos = candPos;
+            if (dir < 0) {
+              const targetImgId = state.pinCards[state.queue[candPos]].imgId;
+              while (targetPos > 0 && state.pinCards[state.queue[targetPos - 1]].imgId === targetImgId) {
+                targetPos--;
+              }
+            }
+            state.qPos = targetPos;
+            renderStudy();
+            return;
+          }
+        }
+        toast('Bu kuyrukta başka fotoğraf yok.', 'warn');
+      }
+
+      document.getElementById('btnReturnOrigin').addEventListener('click', returnToOriginCard);
+      document.getElementById('prevImgBtn').addEventListener('click', () => jumpByImage(-1));
+      document.getElementById('nextImgBtn').addEventListener('click', () => jumpByImage(1));
+
+      document.getElementById('prevCardBtn').addEventListener('click', () => {
+        if (!state.queue.length) return;
+        state.qPos = (state.qPos - 1 + state.queue.length) % state.queue.length;
+        renderStudy();
+      });
+      document.getElementById('nextCardBtn').addEventListener('click', () => {
+        if (!state.queue.length) return;
+        state.qPos = (state.qPos + 1) % state.queue.length;
+        renderStudy();
+      });
+
+      document.querySelectorAll('.abbr-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const inp = document.getElementById('answerInput');
+          inp.value += chip.dataset.ins;
+          inp.focus();
+        });
+      });
+      document.querySelectorAll('.rate-btn').forEach((btn) => {
+        btn.addEventListener('click', () => rateCurrentCard(parseInt(btn.dataset.rate, 10)));
+      });
+
+      document.getElementById('btnToggleTusNotes').addEventListener('click', () => {
+        state.save.settings.showTusNotes = (state.save.settings.showTusNotes === false);
+        persistSave();
+        if (state.queue.length > 0) renderTusNoteBox(state.pinCards[state.queue[state.qPos]]);
+        toast(state.save.settings.showTusNotes ? 'Hazır TUS & Komite hap bilgileri açıldı.' : 'Hazır TUS notları gizlendi (sadece kendi notların görünür).');
+      });
+
+      document.getElementById('btnStudyFav').addEventListener('click', () => {
+        if (!state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        cs.fav = !cs.fav;
+        persistSave();
+        const favBtn = document.getElementById('btnStudyFav');
+        favBtn.textContent = cs.fav ? '★' : '☆';
+        favBtn.className = cs.fav
+          ? 'rounded-lg border border-amber-500/50 bg-amber-500/20 px-2 py-1 text-xs font-bold text-amber-300'
+          : 'rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700';
+      });
+
+      document.getElementById('inpClinical').addEventListener('input', (e) => {
+        if (!state.queue.length) return;
+        getCS(state.pinCards[state.queue[state.qPos]].cardId).clinical = e.target.value;
+        persistSave();
+      });
+      document.getElementById('inpEditLatin').addEventListener('input', (e) => {
+        if (!state.queue.length) return;
+        const card = state.pinCards[state.queue[state.qPos]];
+        const cs = getCS(card.cardId, card.defaultClinical);
+        cs.customLatin = e.target.value.trim();
+        document.getElementById('revealLatin').textContent = cs.customLatin || card.latin;
+        persistSave();
+      });
+
+      // Browse Controls
+      document.getElementById('btnBrowseModeCards').addEventListener('click', () => { state.browseMode = 'cards'; state.browseLimit = 48; syncBrowseModeButtons(); renderBrowse(); });
+      document.getElementById('btnBrowseModePlates').addEventListener('click', () => { state.browseMode = 'plates'; state.browseLimit = 48; syncBrowseModeButtons(); renderBrowse(); });
+      document.getElementById('browseSearch').addEventListener('input', () => { state.browseLimit = 48; renderBrowse(); });
+      document.getElementById('browseChapterFilter').addEventListener('change', () => { state.browseLimit = 48; renderBrowseCategoryChips(); renderBrowse(); });
+      document.getElementById('browseStatusFilter').addEventListener('change', () => { state.browseLimit = 48; renderBrowse(); });
+      document.getElementById('btnBrowseMore').addEventListener('click', () => { state.browseLimit += 48; renderBrowse(); });
+      document.getElementById('btnStudyFiltered').addEventListener('click', () => {
+        const matched = getFilteredBrowseIndices();
+        if (!matched.length) { toast('Çalışılacak kart bulunamadı.', 'warn'); return; }
+        state.queue = matched; state.qPos = 0; switchView('study'); renderStudy();
+        toast(`${matched.length} kart çalışma kuyruğuna alındı.`);
+      });
+
+      document.getElementById('memorySearch').addEventListener('input', renderMemoryTable);
+      document.getElementById('memoryStatusFilter').addEventListener('change', renderMemoryTable);
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (state.view !== 'study') return;
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        const mode = state.save.settings.studyInputMode || 'teach';
+
+        if (e.key === 'h' || e.key === 'H') { if (mode !== 'teach') { e.preventDefault(); showNextHint(); } }
+        else if (e.key === ' ') {
+          e.preventDefault();
+          if (mode === 'teach' || state.revealed) document.getElementById('nextCardBtn').click();
+          else revealAnswer(false);
+        } else if (e.key === 'ArrowRight') { e.preventDefault(); if (e.shiftKey) jumpByImage(1); else document.getElementById('nextCardBtn').click(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); if (e.shiftKey) jumpByImage(-1); else document.getElementById('prevCardBtn').click(); }
+        else if (state.revealed && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); rateCurrentCard(parseInt(e.key, 10)); }
+      });
+
+      async function tryAutoFetchHostedZip() {
+        if (typeof JSZip === 'undefined') return false;
+        if (!/^https?:$/i.test(window.location.protocol)) return false;
+        const candidates = ['./rohen_anki_final_v5.zip', './rohen_anki_paketi.zip'];
+        for (const url of candidates) {
+          try {
+            setProgress(true, 'Sunucudaki Rohen paketi otomatik yükleniyor...', 3);
+            const resp = await fetch(url);
+            if (!resp.ok) continue;
+            const blob = await resp.blob();
+            if (!blob || blob.size < 100000) continue;
+            await importPackageZip(blob);
+            return true;
+          } catch (_) {}
+        }
+        setProgress(false);
+        return false;
+      }
+
+      // Boot
+      async function boot() {
+        loadSaveFromLocal();
+        document.getElementById('chkMaskOthers').checked = state.save.settings.maskOthers !== false;
+        syncQuickOccludeBtn();
+        document.getElementById('pinTypeFilter').value = state.save.settings.pinType || 'pinned';
+        document.getElementById('queueMode').value = state.save.settings.queueMode || 'pedagogical';
+
+        let savedDs = null;
+        try { savedDs = await idbGet('meta', 'dataset'); } catch (_) {}
+        if (savedDs && (savedDs.version || 0) >= 13) {
+          flattenDataset(savedDs);
+          rebuildQueue();
+          renderStudy();
+          return;
+        }
+        if (savedDs) {
+          flattenDataset(savedDs);
+          rebuildQueue();
+          renderStudy();
+          await tryAutoFetchHostedZip();
+          return;
+        }
+        flattenDataset(buildDemoDataset());
+        rebuildQueue();
+        renderStudy();
+        await tryAutoFetchHostedZip();
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
